@@ -113,6 +113,7 @@
   <div class="nav-label">ARCHIVE</div>
   <nav class="nav" aria-label="메뉴">
     <button class="active" data-view="all"><span class="ico">◷</span>전체 기록</button>
+    <button data-view="diaries"><span class="ico">✎</span>일기</button>
     <button data-view="calendar"><span class="ico">▦</span>캘린더</button>
     <button data-view="photos"><span class="ico">▦</span>미디어</button>
     <button data-view="items"><span class="ico">♡</span>소유물</button>    
@@ -133,6 +134,10 @@
     <div id="todayMemories" class="info-card today-memories hidden"></div>
     <div class="searchbar"><input class="search" id="searchAll" placeholder="기억, 장소, 태그를 검색해 보세요…"><select class="filter" id="filterType"><option value="all">모든 종류</option><option value="diary">일기 / 추억</option><option value="photo">사진 · 동영상</option><option value="person">그 사람에 대해</option><option value="place">장소와 음식</option><option value="item">소유물</option><option value="music">음악</option><option value="movie">영화</option></select><input type="date" class="filter" id="filterDate" aria-label="날짜 필터"></div>
     <div class="section-head"><h3>기록 타임라인</h3><span id="resultCount">0개의 기록</span></div><div class="record-list" id="timeline"></div>
+  </section>
+  <section id="view-diaries" class="hidden">
+    <div class="section-head"><h3>저장한 일기</h3><span id="diaryCount"></span></div>
+    <div class="record-list" id="diaryRecords"></div>
   </section>
   <section id="view-calendar" class="hidden">
     <div class="calendar-toolbar"><div class="calendar-month"><button class="btn calendar-nav" id="calendarPrev" type="button" aria-label="이전 달">‹</button><strong id="calendarMonthLabel">2026년 10월</strong><button class="btn calendar-nav" id="calendarNext" type="button" aria-label="다음 달">›</button></div><button class="btn calendar-today" id="calendarToday" type="button">오늘</button></div>
@@ -208,9 +213,13 @@
   <div class="modal-body">
     <div class="field full"><label for="diarySplitText">일기 원문</label>
       <textarea id="diarySplitText" maxlength="12000" rows="7"></textarea>
+      <span class="hint" id="diaryBufferNotice">이 브라우저에서 오늘 자정 전까지 이어 쓸 수 있어요.</span>
       <span class="hint" id="diarySplitNotice"></span>
     </div>
-    <button class="btn" type="button" id="createDiaryDrafts">초안 만들기</button>
+    <div class="field full"><div class="actions">
+      <button class="btn primary" type="button" id="saveOriginalDiary">원문 일기로 저장</button>
+      <button class="btn" type="button" id="createDiaryDrafts">초안 만들기</button>
+    </div></div>
     <div class="field full" id="diaryDraftList"></div>
     <div class="field full"><p class="hint" role="status" id="diarySplitStatus"></p>
       <button class="btn primary hidden" type="button" id="saveDiaryDrafts">선택한 기록 등록</button>
@@ -411,21 +420,68 @@ diarySplitButton.className = 'btn';
 diarySplitButton.textContent = '일기 나누기';
 $('#addRecord').before(diarySplitButton);
 
+const diaryBufferKey = 'nfa-diary-buffer';
+const diaryText = $('#diarySplitText');
+let diaryBuffer = {date:localDate(), text:''};
+let diaryMidnightTimer;
+
+function syncDiaryBuffer() {
+  const today = localDate();
+  if (diaryBuffer.date !== today) {
+    diaryBuffer = {date:today, text:''};
+    resetDiaryDrafts();
+    $('#diarySplitStatus').textContent = '날짜가 바뀌었어요. 새 일기를 쓸 수 있어요.';
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(diaryBufferKey));
+    if (saved?.date === today && typeof saved.text === 'string') {
+      if (saved.text !== diaryBuffer.text) resetDiaryDrafts();
+      diaryBuffer = saved;
+    } else if (saved) {
+      localStorage.removeItem(diaryBufferKey);
+    }
+  } catch {
+    $('#diaryBufferNotice').textContent = '이 브라우저에서 자동 저장을 사용할 수 없어요.';
+  }
+  if (diaryText.value !== diaryBuffer.text) diaryText.value = diaryBuffer.text;
+}
+
+function scheduleDiaryMidnight() {
+  clearTimeout(diaryMidnightTimer);
+  const tomorrow = new Date();
+  tomorrow.setHours(24, 0, 0, 0);
+  diaryMidnightTimer = setTimeout(() => {
+    syncDiaryBuffer();
+    scheduleDiaryMidnight();
+  }, Math.max(1, tomorrow.getTime() - Date.now()));
+}
+
+syncDiaryBuffer();
+scheduleDiaryMidnight();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    if (diarySplitDialog.open) syncDiaryBuffer();
+    scheduleDiaryMidnight();
+  }
+});
+
 diarySplitButton.addEventListener('click', async () => {
   if (!ensureLoaded() || diarySplitDialog.open) return;
+  syncDiaryBuffer();
+  $('#diarySplitStatus').textContent = '';
+  const create = $('#createDiaryDrafts');
+  create.disabled = true;
+  diarySplitDialog.showModal();
   try {
     const {mode} = await api('/diary-drafts');
-    if (mode === 'disabled') {
-      toast('AI 분류가 설정되지 않았어요.');
-      return;
-    }
+    create.disabled = mode === 'disabled' || diaryText.readOnly;
     $('#diarySplitNotice').textContent = mode === 'demo'
       ? '시험용 예시입니다. 입력한 내용과 관계없이 같은 예시 초안 3개가 나옵니다.'
-      : '초안을 만들면 이 일기와 분류 목록을 OpenAI로 보냅니다. 등록 전 제목과 내용을 확인할 수 있어요.';
-    $('#diarySplitStatus').textContent = '';
-    diarySplitDialog.showModal();
+      : mode === 'openai'
+        ? '초안을 만들면 이 일기와 분류 목록을 OpenAI로 보냅니다.'
+        : 'AI 분류는 설정 후 사용할 수 있어요.';
   } catch (error) {
-    toast(error.message);
+    $('#diarySplitNotice').textContent = error.message;
   }
 });
 
@@ -434,10 +490,61 @@ function resetDiaryDrafts() {
   $('#saveDiaryDrafts').classList.add('hidden');
 }
 $('#closeDiarySplit').addEventListener('click', () => diarySplitDialog.close());
-$('#diarySplitText').addEventListener('input', resetDiaryDrafts);
+diaryText.addEventListener('input', () => {
+  diaryBuffer = {date:localDate(), text:diaryText.value};
+  try {
+    localStorage.setItem(diaryBufferKey, JSON.stringify(diaryBuffer));
+  } catch {
+    $('#diaryBufferNotice').textContent = '이 브라우저에서 자동 저장을 사용할 수 없어요.';
+  }
+  resetDiaryDrafts();
+  $('#diarySplitStatus').textContent = '';
+});
+
+function saveDiaryRecords(transform) {
+  const saving = saveQueue.then(async () => {
+    if (!recordsLoaded) throw new Error('기록을 다시 불러온 후 시도해 주세요.');
+    await api('/records', {method:'PUT', body:JSON.stringify({records:transform(records)})});
+    records = transform(records);
+    render();
+  });
+  saveQueue = saving.catch(() => {});
+  return saving;
+}
+
+$('#saveOriginalDiary').addEventListener('click', async () => {
+  if (!ensureLoaded()) return;
+  syncDiaryBuffer();
+  const {date, text} = diaryBuffer;
+  if (!text.trim()) {
+    $('#diarySplitStatus').textContent = '일기 내용을 입력해 주세요.';
+    return;
+  }
+  const id = 'daily-diary-' + date;
+  const now = Date.now();
+  const button = $('#saveOriginalDiary');
+  button.disabled = true;
+  try {
+    await saveDiaryRecords(list => {
+      const prior = list.find(record => record.id === id);
+      const record = {
+        id, title:date + ' 일기', tags:[], createdAt:now, ...prior,
+        type:'diary', date, body:text, category:'일기', updatedAt:now
+      };
+      return prior ? list.map(entry => entry.id === id ? record : entry) : [...list, record];
+    });
+    $('#diarySplitStatus').textContent = '일기에 원문을 저장했어요. 이어 쓴 뒤 다시 저장할 수 있어요.';
+  } catch (error) {
+    $('#diarySplitStatus').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('#createDiaryDrafts').addEventListener('click', async () => {
   const textInput = $('#diarySplitText');
+  syncDiaryBuffer();
+  const draftDate = diaryBuffer.date;
   const text = textInput.value.trim();
   if (!text) {
     $('#diarySplitStatus').textContent = '일기 내용을 입력해 주세요.';
@@ -449,6 +556,7 @@ $('#createDiaryDrafts').addEventListener('click', async () => {
   $('#diarySplitStatus').textContent = '초안을 만들고 있어요…';
   try {
     const {drafts} = await api('/diary-drafts', {method:'POST', body:JSON.stringify({text})});
+    if (draftDate !== localDate() || !recordsLoaded) return;
     $('#diaryDraftList').innerHTML = drafts.map(draft => {
       const person = draft.type === 'person';
       const place = draft.type === 'place';
@@ -478,6 +586,7 @@ $('#createDiaryDrafts').addEventListener('click', async () => {
 
 $('#saveDiaryDrafts').addEventListener('click', async () => {
   if (!ensureLoaded()) return;
+  syncDiaryBuffer();
   const rows = [...$('#diaryDraftList').querySelectorAll('fieldset')].filter(
     row => row.querySelector('[data-draft-include]').checked
   );
@@ -493,7 +602,7 @@ $('#saveDiaryDrafts').addEventListener('click', async () => {
       id:crypto.randomUUID(), type, date:localDate(),
       title:row.querySelector('[data-draft-title]').value.trim(),
       body:row.querySelector('[data-draft-body]').value.trim(),
-      category:type === 'person' ? category || '기억' : '기억',
+      category:type === 'diary' ? '일기' : type === 'person' ? category || '기억' : '기억',
       placeCategoryId:type === 'place' && category ? Number(category) : null,
       tags:[], createdAt:now, updatedAt:now
     };
@@ -502,17 +611,9 @@ $('#saveDiaryDrafts').addEventListener('click', async () => {
   saveButton.disabled = true;
   $('#createDiaryDrafts').disabled = true;
   $('#diarySplitText').readOnly = true;
-  const commit = saveQueue.then(async () => {
-    if (!recordsLoaded) throw new Error('기록을 다시 불러온 후 시도해 주세요.');
-    await api('/records', {method:'PUT', body:JSON.stringify({records:[...records, ...additions]})});
-    records = [...records, ...additions];
-    render();
-  });
-  saveQueue = commit.catch(() => {});
   try {
-    await commit;
+    await saveDiaryRecords(list => [...list, ...additions]);
     resetDiaryDrafts();
-    $('#diarySplitText').value = '';
     diarySplitDialog.close();
     toast(additions.length + '개 기록을 등록했어요.');
   } catch (error) {
@@ -524,7 +625,7 @@ $('#saveDiaryDrafts').addEventListener('click', async () => {
   }
 });
 
-function showLogin(){ recordsLoaded=false;$('#loginScreen').style.display='grid';$('#archiveApp').style.display='none'; }
+function showLogin(){ if(diarySplitDialog.open)diarySplitDialog.close();resetDiaryDrafts();diaryText.value='';recordsLoaded=false;$('#loginScreen').style.display='grid';$('#archiveApp').style.display='none'; }
 function showApp(){ $('#loginScreen').style.display='none';$('#archiveApp').style.display='block';startServerStatusChecks(); }
 let serverStatusTimer=null;
 function setServerStatus(state,label){const el=$('#serverStatus');if(!el)return;el.dataset.state=state;$('#serverStatusText').textContent=label}
@@ -599,7 +700,7 @@ function updateFormFields(){
   const isCulture=CULTURE_TYPES.includes(t);
   $('#itemKindField').classList.toggle('hidden',!isItem);
   $('#giverField').classList.toggle('hidden',!isItem);
-  $('#categoryField').classList.toggle('hidden',t==='photo'||isItem||t==='place'||isCulture);
+  $('#categoryField').classList.toggle('hidden',!isPerson);
   $('#photoField').classList.toggle('hidden',t!=='photo'&&t!=='place'&&!isItem&&!isCulture);
   $('#bodyField').classList.toggle('hidden',false);
   $('#dateField').classList.toggle('hidden',isPerson);
@@ -1260,14 +1361,21 @@ function render(){const list=filteredRecords();$('#statRecords').textContent=rec
 const allTags=[...new Set(records.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b,'ko'));$('#tagCloud').innerHTML=allTags.length?allTags.map(t=>`<button class="tag" style="font-size:13px;padding:7px 10px" data-tag="${esc(t)}">#${esc(t)} <span style="opacity:.65">${records.filter(r=>tagsOf(r).includes(t)).length}</span></button>`).join(''):emptyHtml('태그가 아직 없어요','기록을 추가할 때 태그를 적으면 여기에 모여요.');const tagResults=activeTag?records.filter(r=>tagsOf(r).includes(activeTag)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')):[];$('#tagResultTitle').textContent=activeTag?`#${activeTag} · ${tagResults.length}개의 기록`:'태그를 선택해 주세요';$('#tagResults').innerHTML=activeTag?(tagResults.length?tagResults.map(recordHtml).join(''):emptyHtml('연결된 기록이 없어요','')):'';
 renderPlaceList();
 renderPlacesMap();
-renderCategoryOptions();renderPersonView();renderCalendar();renderItemsView();renderCultureView();renderUpcomingDays();renderTodayMemories();renderPlaceSuggestions();}
-const views={all:['전체 기록','함께한 순간과 그 사람에 대해 알게 된 것들을 모아두는 곳.'],calendar:['캘린더','날짜별로 기록을 모아보고, 그날의 기억을 다시 꺼내봐요.'],photos:['미디어','사진과 동영상을 모아보고, 각 미디어에 담긴 이야기를 확인해요.'],items:['소유물','편지와 선물, 커플템처럼 추억이 담긴 물건을 이미지로 모아봐요.'],person:['그 사람에 대해','좋아하는 것, 싫어하는 것 등 알아가는 과정을 기록해보세요.'],places:['장소와 음식','함께한 장소와 먹었던 음식, 다시 가고 싶은 곳.'],culture:['음악과 영화','함께 들은 노래와 같이 본 영화를 날짜와 메모로 남겨요.'],tags:['태그 모아보기','하나의 태그로 여러 날의 기억을 한 번에 찾아봐요.'],updates:['업데이트 로그','사이트에 추가되거나 개선된 기능을 확인해요.'],settings:['백업과 설정','소중한 기록을 내보내고 안전하게 보관해요.']};
+renderDiaryView();renderCategoryOptions();renderPersonView();renderCalendar();renderItemsView();renderCultureView();renderUpcomingDays();renderTodayMemories();renderPlaceSuggestions();}
+function renderDiaryView() {
+  const diaries = records.filter(record => record.type === 'diary')
+    .sort((a,b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
+  $('#diaryCount').textContent = diaries.length + '개';
+  $('#diaryRecords').innerHTML = diaries.length ? diaries.map(recordHtml).join('')
+    : emptyHtml('아직 저장한 일기가 없어요', '일기 추가 또는 일기 나누기로 기록을 남겨 보세요.');
+}
+const views={diaries:['일기','그날의 이야기를 모아 봐요.'],all:['전체 기록','함께한 순간과 그 사람에 대해 알게 된 것들을 모아두는 곳.'],calendar:['캘린더','날짜별로 기록을 모아보고, 그날의 기억을 다시 꺼내봐요.'],photos:['미디어','사진과 동영상을 모아보고, 각 미디어에 담긴 이야기를 확인해요.'],items:['소유물','편지와 선물, 커플템처럼 추억이 담긴 물건을 이미지로 모아봐요.'],person:['그 사람에 대해','좋아하는 것, 싫어하는 것 등 알아가는 과정을 기록해보세요.'],places:['장소와 음식','함께한 장소와 먹었던 음식, 다시 가고 싶은 곳.'],culture:['음악과 영화','함께 들은 노래와 같이 본 영화를 날짜와 메모로 남겨요.'],tags:['태그 모아보기','하나의 태그로 여러 날의 기억을 한 번에 찾아봐요.'],updates:['업데이트 로그','사이트에 추가되거나 개선된 기능을 확인해요.'],settings:['백업과 설정','소중한 기록을 내보내고 안전하게 보관해요.']};
 function applyHeaderPhrase(){const phrase=(archiveSettings.headerPhrase||'').trim();$('#headerCustomPhrase').textContent=phrase;$('#headerPhrase').value=archiveSettings.headerPhrase||''}
 function setSidebarCollapsed(collapsed){const app=$('#archiveApp');app.classList.toggle('sidebar-collapsed',collapsed);const toggle=$('#sidebarToggle');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'사이드바 펼치기':'사이드바 접기');toggle.title=collapsed?'사이드바 펼치기':'사이드바 접기';toggle.textContent=collapsed?'☰':'×'}
 $('#sidebarToggle').addEventListener('click',()=>setSidebarCollapsed(!$('#archiveApp').classList.contains('sidebar-collapsed')));$('#sidebarBackdrop').addEventListener('click',()=>setSidebarCollapsed(true));
-function switchView(v){if(v==='calendar')renderCalendar();if(window.matchMedia('(max-width: 650px)').matches)setSidebarCollapsed(true);activeView=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));Object.keys(views).forEach(k=>$('#view-'+k).classList.toggle('hidden',k!==v));$('#pageTitle').textContent=views[v][0];$('#pageSub').textContent=views[v][1];$('#eyebrow').textContent=v==='settings'?'DATA & PRIVACY':'YOUR PRIVATE ARCHIVE';$('#addRecord').textContent=v==='photos'?'＋ 미디어 추가':v==='items'?'＋ 소유물 추가':v==='person'?'＋ 정보 추가':v==='places'?'＋ 장소 추가':v==='culture'?'＋ 음악 · 영화 추가':'＋ 기록 추가';if(v==='person')renderPersonView();if(v==='settings')renderAnniversaryList();if(v==='places')setTimeout(()=>{renderPlacesMap();if(placeMapInstance)placeMapInstance.invalidateSize()},150);}
+function switchView(v){if(v==='calendar')renderCalendar();if(window.matchMedia('(max-width: 650px)').matches)setSidebarCollapsed(true);activeView=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));Object.keys(views).forEach(k=>$('#view-'+k).classList.toggle('hidden',k!==v));$('#pageTitle').textContent=views[v][0];$('#pageSub').textContent=views[v][1];$('#eyebrow').textContent=v==='settings'?'DATA & PRIVACY':'YOUR PRIVATE ARCHIVE';$('#addRecord').textContent=v==='diaries'?'＋ 일기 추가':v==='photos'?'＋ 미디어 추가':v==='items'?'＋ 소유물 추가':v==='person'?'＋ 정보 추가':v==='places'?'＋ 장소 추가':v==='culture'?'＋ 음악 · 영화 추가':'＋ 기록 추가';if(v==='person')renderPersonView();if(v==='settings')renderAnniversaryList();if(v==='places')setTimeout(()=>{renderPlacesMap();if(placeMapInstance)placeMapInstance.invalidateSize()},150);}
 async function uploadPhoto(file){if(!file)return null;const isVideo=file.type.startsWith('video/');if(!file.type.startsWith('image/')&&!isVideo)throw new Error('이미지 또는 동영상 파일만 올릴 수 있어요.');const limit=isVideo?200*1024*1024:15*1024*1024;if(file.size>limit)throw new Error(isVideo?'동영상은 200MB 이하로 올려주세요.':'사진은 15MB 이하로 올려주세요.');const fd=new FormData();fd.append('file',file);const out=await api('/photos',{method:'POST',body:fd});return {url:out.url,mediaType:isVideo?'video':'image'}}
-$('#recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!ensureLoaded())return;const t=$('#type').value;const files=[...$('#photoFile').files];const title=$('#title').value.trim();if(!title){toast('제목을 적어주세요.');return}const old=records.find(x=>x.id===editingId);const latText=$('#placeLat').value.trim();const lngText=$('#placeLng').value.trim();if(t==='place'&&(!!latText!==!!lngText)){toast('위도와 경도를 모두 입력하거나 둘 다 비워 주세요.');return}if(t==='place'&&latText&&(!Number.isFinite(Number(latText))||!Number.isFinite(Number(lngText))||Number(latText)<-90||Number(latText)>90||Number(lngText)<-180||Number(lngText)>180)){toast('위도 또는 경도 범위를 확인해 주세요.');return}const existingImages=mediaItems(old||{});if((t==='photo'||t==='item')&&!existingImages.length&&!files.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let images=existingImages.map(m=>({url:m.url,mediaType:m.mediaType||'image'}));try{for(let i=0;i<files.length;i++){toast(files.length>1?`미디어 업로드 중… (${i+1}/${files.length})`:'미디어 업로드 중…');images.push(await uploadPhoto(files[i]));}}catch(err){toast(err.message);return}const primary=images[0]||null;const r={id:editingId||crypto.randomUUID?.()||String(Date.now()),type:t,date:t==='person'?(old?.date||localDate()):$('#date').value,title,body:$('#body').value.trim(),category:t==='place'?(old?(old.category||''):$('#category').value):CULTURE_TYPES.includes(t)?'':$('#category').value,itemKind:t==='item'?$('#itemKind').value:(old?.itemKind||''),giver:t==='item'?$('#giver').value.trim():(old?.giver||''),certainty:$('#certainty').value,tags:t==='person'?(old?.tags||[]):normalizedTags($('#tags').value),place:t==='person'?(old?.place||''):$('#place').value.trim(),placeKind:t==='place'?($('#placeKind').checked?'home':$('#placeWish').checked?'wish':'visit'):(old?.placeKind||'visit'),placeCategoryId:placeCategoryIdToSave(t,old),address:t==='place'?$('#address').value.trim():(old?.address||''),latitude:t==='place'?(latText?Number(latText):null):(old?.latitude??null),longitude:t==='place'?(lngText?Number(lngText):null):(old?.longitude??null),images,image:primary?.url||null,mediaType:primary?.mediaType||null,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};if(t==='person')lastPersonCategory=r.category;if(!r.title){toast('제목을 적어주세요.');return}if((t==='photo'||t==='item')&&!r.images.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let demotedHome=false;if(t==='place'&&r.placeKind==='home'){const now=Date.now();records=records.map(x=>x.type==='place'&&x.placeKind==='home'&&x.id!==r.id?(demotedHome=true,{...x,placeKind:'visit',updatedAt:now}):x)}let relinked=0;if(old&&old.type==='place'&&t==='place'){const out=relinkPlaceTitle(records,old,r,Date.now());records=out.list;relinked=out.count}if(old)records=records.map(x=>x.id===old.id?r:x);else records.push(r);if(t==='place')pendingPlaceCoords=null;const placeMoved=t==='place'&&(!old||old.type!=='place'||(old.latitude??null)!==r.latitude||(old.longitude??null)!==r.longitude||old.placeKind!==r.placeKind||(old.placeCategoryId??null)!==(r.placeCategoryId??null));closeModal();closeDetailModal();render();if(placeMoved)focusSavedPlace(r.id);await persist();toast((demotedHome?`우리 집을 ${r.title}${josaRo(r.title)} 바꿨어요.`:(old?'기록을 수정했어요.':'기록을 저장했어요.'))+(relinked?` 연결된 기록 ${relinked}개도 함께 바꿨어요.`:''));});
+$('#recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!ensureLoaded())return;const t=$('#type').value;const files=[...$('#photoFile').files];const title=$('#title').value.trim();if(!title){toast('제목을 적어주세요.');return}const old=records.find(x=>x.id===editingId);const latText=$('#placeLat').value.trim();const lngText=$('#placeLng').value.trim();if(t==='place'&&(!!latText!==!!lngText)){toast('위도와 경도를 모두 입력하거나 둘 다 비워 주세요.');return}if(t==='place'&&latText&&(!Number.isFinite(Number(latText))||!Number.isFinite(Number(lngText))||Number(latText)<-90||Number(latText)>90||Number(lngText)<-180||Number(lngText)>180)){toast('위도 또는 경도 범위를 확인해 주세요.');return}const existingImages=mediaItems(old||{});if((t==='photo'||t==='item')&&!existingImages.length&&!files.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let images=existingImages.map(m=>({url:m.url,mediaType:m.mediaType||'image'}));try{for(let i=0;i<files.length;i++){toast(files.length>1?`미디어 업로드 중… (${i+1}/${files.length})`:'미디어 업로드 중…');images.push(await uploadPhoto(files[i]));}}catch(err){toast(err.message);return}const primary=images[0]||null;const r={id:editingId||crypto.randomUUID?.()||String(Date.now()),type:t,date:t==='person'?(old?.date||localDate()):$('#date').value,title,body:$('#body').value.trim(),category:t==='diary'?(old?.type==='diary'&&old.category||'일기'):t==='place'?(old?(old.category||''):$('#category').value):CULTURE_TYPES.includes(t)?'':$('#category').value,itemKind:t==='item'?$('#itemKind').value:(old?.itemKind||''),giver:t==='item'?$('#giver').value.trim():(old?.giver||''),certainty:$('#certainty').value,tags:t==='person'?(old?.tags||[]):normalizedTags($('#tags').value),place:t==='person'?(old?.place||''):$('#place').value.trim(),placeKind:t==='place'?($('#placeKind').checked?'home':$('#placeWish').checked?'wish':'visit'):(old?.placeKind||'visit'),placeCategoryId:placeCategoryIdToSave(t,old),address:t==='place'?$('#address').value.trim():(old?.address||''),latitude:t==='place'?(latText?Number(latText):null):(old?.latitude??null),longitude:t==='place'?(lngText?Number(lngText):null):(old?.longitude??null),images,image:primary?.url||null,mediaType:primary?.mediaType||null,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};if(t==='person')lastPersonCategory=r.category;if(!r.title){toast('제목을 적어주세요.');return}if((t==='photo'||t==='item')&&!r.images.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let demotedHome=false;if(t==='place'&&r.placeKind==='home'){const now=Date.now();records=records.map(x=>x.type==='place'&&x.placeKind==='home'&&x.id!==r.id?(demotedHome=true,{...x,placeKind:'visit',updatedAt:now}):x)}let relinked=0;if(old&&old.type==='place'&&t==='place'){const out=relinkPlaceTitle(records,old,r,Date.now());records=out.list;relinked=out.count}if(old)records=records.map(x=>x.id===old.id?r:x);else records.push(r);if(t==='place')pendingPlaceCoords=null;const placeMoved=t==='place'&&(!old||old.type!=='place'||(old.latitude??null)!==r.latitude||(old.longitude??null)!==r.longitude||old.placeKind!==r.placeKind||(old.placeCategoryId??null)!==(r.placeCategoryId??null));closeModal();closeDetailModal();render();if(placeMoved)focusSavedPlace(r.id);await persist();toast((demotedHome?`우리 집을 ${r.title}${josaRo(r.title)} 바꿨어요.`:(old?'기록을 수정했어요.':'기록을 저장했어요.'))+(relinked?` 연결된 기록 ${relinked}개도 함께 바꿨어요.`:''));});
 async function deleteRecord(id){if(!ensureLoaded())return;const r=records.find(x=>x.id===id);if(!r||!confirm(`“${r.title}” 기록을 삭제할까요?`))return;records=records.filter(x=>x.id!==id);render();await persist();toast('기록을 삭제했어요.')}
 document.addEventListener('click',e=>{
   const nav=e.target.closest('[data-view]');if(nav){switchView(nav.dataset.view);return}
