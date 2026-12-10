@@ -105,7 +105,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
-<div id="loginScreen" style="position:fixed;inset:0;z-index:100;background:#17171b;display:none;place-items:center;padding:20px"><form id="loginForm" style="width:min(420px,100%);background:#202026;border:1px solid #353540;border-radius:18px;padding:28px;display:grid;gap:14px"><div style="color:#c2a7ff;font-size:11px;letter-spacing:.15em">PRIVATE ARCHIVE</div><h1 style="margin:0;font-size:34px;letter-spacing:.08em">NFA</h1><div style="color:#777383;font-size:10px;letter-spacing:.2em;margin-top:-10px">Never Fade Away</div><p style="margin:0;color:#a4a1b0">소중한 기억을 오래 간직하는 곳</p><label for="loginPassword" style="font-size:13px">비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password" required style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><button class="btn primary" type="submit">로그인</button><div id="loginError" style="color:#e99aa5;font-size:12px"></div></form></div>
+<div id="loginScreen" style="position:fixed;inset:0;z-index:100;background:#17171b;display:none;place-items:center;padding:20px"><form id="loginForm" style="width:min(420px,100%);background:#202026;border:1px solid #353540;border-radius:18px;padding:28px;display:grid;gap:14px"><div style="color:#c2a7ff;font-size:11px;letter-spacing:.15em">PRIVATE ARCHIVE</div><h1 style="margin:0;font-size:34px;letter-spacing:.08em">NFA</h1><div style="color:#777383;font-size:10px;letter-spacing:.2em;margin-top:-10px">Never Fade Away</div><p style="margin:0;color:#a4a1b0">소중한 기억을 오래 간직하는 곳</p><label for="loginUsername">아이디</label><input id="loginUsername" autocomplete="username" maxlength="32" placeholder="기존 운영 계정은 비워 두세요" style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><label for="loginPassword" style="font-size:13px">비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password" required style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><button class="btn primary" type="submit">로그인</button><button id="signupBtn" class="btn" type="button">새 계정 만들기</button><div id="loginError" role="status" style="color:#e99aa5;font-size:12px"></div></form></div>
 <div class="app sidebar-collapsed" id="archiveApp" style="display:none">
 <header class="app-header"><button class="menu-toggle" id="sidebarToggle" type="button" aria-label="사이드바 펼치기" aria-expanded="false" title="사이드바 펼치기">☰</button><div class="header-brand"><strong>NFA</strong><span>Never Fade Away</span></div><div class="header-custom-phrase" id="headerCustomPhrase" aria-live="polite"></div></header>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -407,7 +407,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
 let saveQueue=Promise.resolve();let recordsLoaded=false;
 function ensureLoaded(){if(recordsLoaded)return true;toast('기록을 아직 불러오지 못해 저장하지 않았어요. 새로고침 후 다시 시도해 주세요.');return false}
-async function api(path, options={}){const res=await fetch(API+path,{credentials:'same-origin',...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...(options.headers||{})}});if(res.status===401){showLogin();throw new Error('로그인이 필요해요.')}if(!res.ok){let msg='요청을 처리하지 못했어요.';try{const d=(await res.json()).detail;if(typeof d==='string'&&d)msg=d;else if(Array.isArray(d)&&d.length)msg='입력값을 확인해 주세요.'}catch{}throw new Error(msg)}if(res.status===204)return null;return res.json()}
+async function api(path, options={}){const res=await fetch(API+path,{credentials:'same-origin',...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),'X-NFA-Archive':String(activeArchiveId),...(options.headers||{})}});if(res.status===401){showLogin();throw new Error('로그인이 필요해요.')}if(!res.ok){let msg='요청을 처리하지 못했어요.';try{const d=(await res.json()).detail;if(typeof d==='string'&&d)msg=d;else if(Array.isArray(d)&&d.length)msg='입력값을 확인해 주세요.'}catch{}throw new Error(msg)}if(res.status===204)return null;return res.json()}
 function persist(){if(!ensureLoaded())return saveQueue;saveQueue=saveQueue.then(()=>api('/records',{method:'PUT',body:JSON.stringify({records})})).catch(e=>{console.error(e);toast(e.message||'서버 저장에 실패했어요.')});return saveQueue;}
 const diaryTypes = {
   diary:'일기 / 추억', item:'소유물', person:'그 사람에 대해',
@@ -420,7 +420,8 @@ diarySplitButton.className = 'btn';
 diarySplitButton.textContent = '일기 나누기';
 $('#addRecord').before(diarySplitButton);
 
-const diaryBufferKey = 'nfa-diary-buffer';
+let activeArchiveId = 0;
+const diaryBufferKey = () => activeArchiveId ? 'nfa-diary-buffer:' + activeArchiveId : 'nfa-diary-buffer';
 const diaryText = $('#diarySplitText');
 let diaryBuffer = {date:localDate(), text:''};
 let diaryMidnightTimer;
@@ -433,12 +434,12 @@ function syncDiaryBuffer() {
     $('#diarySplitStatus').textContent = '날짜가 바뀌었어요. 새 일기를 쓸 수 있어요.';
   }
   try {
-    const saved = JSON.parse(localStorage.getItem(diaryBufferKey));
+    const saved = JSON.parse(localStorage.getItem(diaryBufferKey()));
     if (saved?.date === today && typeof saved.text === 'string') {
       if (saved.text !== diaryBuffer.text) resetDiaryDrafts();
       diaryBuffer = saved;
     } else if (saved) {
-      localStorage.removeItem(diaryBufferKey);
+      localStorage.removeItem(diaryBufferKey());
     }
   } catch {
     $('#diaryBufferNotice').textContent = '이 브라우저에서 자동 저장을 사용할 수 없어요.';
@@ -493,7 +494,7 @@ $('#closeDiarySplit').addEventListener('click', () => diarySplitDialog.close());
 diaryText.addEventListener('input', () => {
   diaryBuffer = {date:localDate(), text:diaryText.value};
   try {
-    localStorage.setItem(diaryBufferKey, JSON.stringify(diaryBuffer));
+    localStorage.setItem(diaryBufferKey(), JSON.stringify(diaryBuffer));
   } catch {
     $('#diaryBufferNotice').textContent = '이 브라우저에서 자동 저장을 사용할 수 없어요.';
   }
@@ -626,12 +627,33 @@ $('#saveDiaryDrafts').addEventListener('click', async () => {
 });
 
 function showLogin(){ if(diarySplitDialog.open)diarySplitDialog.close();resetDiaryDrafts();diaryText.value='';recordsLoaded=false;$('#loginScreen').style.display='grid';$('#archiveApp').style.display='none'; }
+function useArchive(archiveId){ activeArchiveId=archiveId||0;diaryBuffer={date:localDate(),text:''};diaryText.value='';resetDiaryDrafts(); }
 function showApp(){ $('#loginScreen').style.display='none';$('#archiveApp').style.display='block';startServerStatusChecks(); }
 let serverStatusTimer=null;
 function setServerStatus(state,label){const el=$('#serverStatus');if(!el)return;el.dataset.state=state;$('#serverStatusText').textContent=label}
 async function checkServerStatus(){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),4500);try{const res=await fetch(API+'/health',{credentials:'same-origin',cache:'no-store',signal:controller.signal});if(!res.ok)throw new Error('health check failed');const data=await res.json();if(data.status!=='ok')throw new Error('server not ready');setServerStatus('online','서버 연결됨')}finally{clearTimeout(timeout)}}catch(e){setServerStatus('offline','서버 연결 끊김')}}
 function startServerStatusChecks(){if(serverStatusTimer)clearInterval(serverStatusTimer);setServerStatus('checking','서버 연결 확인 중');checkServerStatus();serverStatusTimer=setInterval(checkServerStatus,15000)}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='';try{await api('/login',{method:'POST',body:JSON.stringify({password:$('#loginPassword').value})});$('#loginPassword').value='';showApp();await initArchive()}catch(err){$('#loginError').textContent=err.message==='요청을 처리하지 못했어요.'?'비밀번호가 올바르지 않아요.':err.message}});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='';try{const session=await api('/login',{method:'POST',body:JSON.stringify({username:$('#loginUsername').value,password:$('#loginPassword').value})});useArchive(session.archiveId);$('#loginPassword').value='';showApp();await initArchive()}catch(err){$('#loginError').textContent=err.message==='요청을 처리하지 못했어요.'?'비밀번호가 올바르지 않아요.':err.message}});
+$('#signupBtn').addEventListener('click', async () => {
+  const username = $('#loginUsername').value.trim();
+  const password = $('#loginPassword').value;
+  const message = $('#loginError');
+  if (!username || !password) {
+    message.textContent = '새 아이디와 8자 이상의 비밀번호를 입력해 주세요.';
+    return;
+  }
+  const button = $('#signupBtn');
+  button.disabled = true;
+  try {
+    await api('/signup', {method:'POST', body:JSON.stringify({username,password})});
+    message.textContent = '계정을 만들었어요. 로그인 버튼을 눌러 주세요.';
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 function tagsOf(r){return Array.isArray(r.tags)?r.tags:[]}
 function mediaItems(r){if(Array.isArray(r?.images)){const items=r.images.filter(m=>m&&typeof m.url==='string'&&m.url);if(items.length)return items}return r?.image?[{url:r.image,mediaType:r.mediaType||'image'}]:[]}
 function normalizedTags(s){return [...new Set(s.split(/[,，#\n]/).map(x=>x.trim().replace(/^#/,'')).filter(Boolean))]}
@@ -1409,7 +1431,7 @@ function exportPdf(){const ordered=[...records].sort((a,b)=>(a.date||'').localeC
 $('#exportPdf').addEventListener('click',exportPdf);
 $('#clearAll').addEventListener('click',()=>{if(!ensureLoaded())return;if(confirm('정말 모든 기록을 삭제할까요? 이 작업은 되돌릴 수 없어요.')){records=[];persist();render();toast('모든 기록을 삭제했어요.')}});
 async function initArchive(){try{const [data,settings,categoryData,placeCategoryData,anniversaryData]=await Promise.all([api('/records'),api('/settings'),api('/categories'),api('/place-categories').catch(err=>{console.error('[장소 카테고리] 불러오기 실패:',err);return null}),api('/anniversaries').catch(err=>{console.error('[기념일] 불러오기 실패:',err);return null})]);records=Array.isArray(data.records)?data.records:[];recordsLoaded=true;categories=Array.isArray(categoryData.categories)?categoryData.categories:[];archiveSettings=settings||{relationshipStart:'',headerPhrase:''};$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase();renderCategoryOptions();renderCategoryManager();if(!applyPlaceCategories(placeCategoryData))toast('장소 카테고리를 불러오지 못했어요. 장소 기록은 그대로 쓸 수 있어요.');if(!applyAnniversaries(anniversaryData))toast('기념일을 불러오지 못했어요. 기록은 그대로 쓸 수 있어요.');showApp();switchView('all');render();startServerStatusChecks()}catch(e){console.error('[NFA 진단] initArchive 실패:',e);if(!String(e.message).includes('로그인이 필요'))toast('서버 연결을 확인해 주세요. (진단 정보는 개발자 도구 Console에 표시됩니다.)')}}
-(async()=>{try{const s=await fetch(API+'/session',{credentials:'same-origin'});const d=await s.json();if(d.authenticated)await initArchive();else showLogin()}catch(e){showLogin();$('#loginError').textContent='서버에 연결할 수 없어요.'}})();
+(async()=>{try{const s=await fetch(API+'/session',{credentials:'same-origin'});const d=await s.json();if(d.authenticated){useArchive(d.archiveId);await initArchive();}else showLogin()}catch(e){showLogin();$('#loginError').textContent='서버에 연결할 수 없어요.'}})();
 
 document.addEventListener('click',e=>{const day=e.target.closest('[data-calendar-date]');if(day){calendarSelectedDate=day.dataset.calendarDate;const [y,m]=calendarSelectedDate.split('-').map(Number);calendarMonth=new Date(y,m-1,1);renderCalendar();}});
 $('#calendarPrev').addEventListener('click',()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar()});

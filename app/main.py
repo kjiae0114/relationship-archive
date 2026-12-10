@@ -5,6 +5,7 @@ one account; records are stored as a JSON document in MySQL and image bytes in
 an S3-compatible MinIO bucket. See README.md before exposing it to the internet.
 """
 import collections
+import hashlib
 import json
 import logging
 import math
@@ -114,6 +115,7 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
 
 class LoginBody(BaseModel):
     password: str = Field(min_length=1, max_length=1024)
+    username: str = Field(default="", max_length=32)
 
 
 class RecordsBody(BaseModel):
@@ -156,13 +158,15 @@ PLACE_CATEGORY_SEED_KEY = "place_categories_seeded"
 PLACE_CATEGORY_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 
 
-def seed_place_categories(connection) -> bool:
+def seed_place_categories(connection, archive_id: int = 0) -> bool:
     """기본 장소 카테고리를 단 한 번만 넣는다(표준 SQL이라 SQLite 테스트에서도 동작).
 
     표시(seeded) 키가 있으면 사용자가 지운 기본값이 있어도 다시 만들지 않는다.
     """
+    settings = archive_table_name("archive_settings", archive_id)
+    categories = archive_table_name("place_categories", archive_id)
     seeded = connection.execute(
-        text("SELECT setting_value FROM archive_settings WHERE setting_key=:key"),
+        text(f"SELECT setting_value FROM {settings} WHERE setting_key=:key"),
         {"key": PLACE_CATEGORY_SEED_KEY},
     ).scalar_one_or_none()
     if seeded is not None:
@@ -170,14 +174,35 @@ def seed_place_categories(connection) -> bool:
     now = int(time.time() * 1000)
     for order, (name, color) in enumerate(PLACE_CATEGORY_DEFAULTS):
         connection.execute(
-            text("INSERT INTO place_categories (name, color, sort_order, created_at) VALUES (:name, :color, :sort_order, :created_at)"),
+            text(f"INSERT INTO {categories} (name, color, sort_order, created_at) VALUES (:name, :color, :sort_order, :created_at)"),
             {"name": name, "color": color, "sort_order": order, "created_at": now},
         )
     connection.execute(
-        text("INSERT INTO archive_settings (setting_key, setting_value) VALUES (:key, '1')"),
+        text(f"INSERT INTO {settings} (setting_key, setting_value) VALUES (:key, '1')"),
         {"key": PLACE_CATEGORY_SEED_KEY},
     )
     return True
+
+
+def seed_archive_categories(connection, archive_id: int = 0) -> None:
+    settings = archive_table_name("archive_settings", archive_id)
+    categories = archive_table_name("archive_categories", archive_id)
+    records = archive_table_name("records", archive_id)
+    seeded = connection.execute(text(f"SELECT setting_value FROM {settings} WHERE setting_key='archive_categories_seeded'")).scalar_one_or_none()
+    if seeded is None:
+        defaults = ["좋아하는 것", "싫어하는 것", "두려워하는 것", "꿈과 목표", "가치관", "습관과 특징", "대화와 에피소드", "음식", "장소", "기억", "기타"]
+        for order, name in enumerate(defaults):
+            connection.execute(text(f"""
+                INSERT IGNORE INTO {categories} (name, is_default, sort_order, created_at)
+                VALUES (:name, TRUE, :sort_order, :created_at)
+            """), {"name": name, "sort_order": order, "created_at": int(time.time() * 1000)})
+        # Preserve category names already used by existing records.
+        connection.execute(text(f"""
+            INSERT IGNORE INTO {categories} (name, is_default, sort_order, created_at)
+            SELECT DISTINCT category, FALSE, 100, :created_at FROM {records}
+            WHERE category IS NOT NULL AND TRIM(category) <> ''
+        """), {"created_at": int(time.time() * 1000)})
+        connection.execute(text(f"INSERT INTO {settings} (setting_key, setting_value) VALUES ('archive_categories_seeded', '1')"))
 
 
 @app.on_event("startup")
@@ -236,21 +261,7 @@ def startup() -> None:
                 INDEX idx_archive_categories_order (sort_order, category_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
         """))
-        seeded = connection.execute(text("SELECT setting_value FROM archive_settings WHERE setting_key='archive_categories_seeded'")).scalar_one_or_none()
-        if seeded is None:
-            defaults = ["좋아하는 것", "싫어하는 것", "두려워하는 것", "꿈과 목표", "가치관", "습관과 특징", "대화와 에피소드", "음식", "장소", "기억", "기타"]
-            for order, name in enumerate(defaults):
-                connection.execute(text("""
-                    INSERT IGNORE INTO archive_categories (name, is_default, sort_order, created_at)
-                    VALUES (:name, TRUE, :sort_order, :created_at)
-                """), {"name": name, "sort_order": order, "created_at": int(time.time() * 1000)})
-            # Preserve category names already used by existing records.
-            connection.execute(text("""
-                INSERT IGNORE INTO archive_categories (name, is_default, sort_order, created_at)
-                SELECT DISTINCT category, FALSE, 100, :created_at FROM records
-                WHERE category IS NOT NULL AND TRIM(category) <> ''
-            """), {"created_at": int(time.time() * 1000)})
-            connection.execute(text("INSERT INTO archive_settings (setting_key, setting_value) VALUES ('archive_categories_seeded', '1')"))
+        seed_archive_categories(connection)
         connection.execute(text("""
             CREATE TABLE IF NOT EXISTS place_categories (
                 place_category_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -272,6 +283,15 @@ def startup() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
         """))
 
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS accounts (
+                account_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(32) NOT NULL UNIQUE,
+                password_hash VARCHAR(200) NOT NULL,
+                ready BOOLEAN NOT NULL DEFAULT FALSE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+        """))
+
     try:
         photo_store.head_bucket(Bucket=BUCKET)
     except Exception:
@@ -289,9 +309,52 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-def require_auth(request: Request) -> None:
+ARCHIVE_TABLES = ("archive_settings", "records", "archive_categories", "place_categories", "anniversaries")
+USERNAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{2,31}")
+PASSWORD_ITERATIONS = 600_000
+
+
+def archive_table_name(table: str, archive_id: int) -> str:
+    if table not in ARCHIVE_TABLES or type(archive_id) is not int or archive_id < 0:
+        raise ValueError("Invalid archive table")
+    return f"a{archive_id}_{table}" if archive_id else table
+
+
+def current_archive(request: Request) -> int:
     if request.session.get("authenticated") is not True:
-        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+        raise HTTPException(401, "로그인이 필요합니다.")
+    account_id = request.session.get("account_id")
+    expected_archive = request.headers.get("X-NFA-Archive")
+    if expected_archive is not None and expected_archive != str(account_id or 0):
+        raise HTTPException(401, "이 탭의 계정이 바뀌었어요. 다시 로그인해 주세요.")
+    if account_id is None:
+        return 0
+    with engine.connect() as connection:
+        active = connection.execute(text(
+            "SELECT 1 FROM accounts WHERE account_id=:id AND ready=TRUE"
+        ), {"id": account_id}).scalar_one_or_none()
+    if active is None:
+        request.session.clear()
+        raise HTTPException(401, "다시 로그인해 주세요.")
+    return account_id
+
+
+def require_auth(request: Request) -> None:
+    current_archive(request)
+
+
+def password_hash(password: str, salt: bytes) -> str:
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PASSWORD_ITERATIONS)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def provision_archive(archive_id: int) -> None:
+    with engine.begin() as connection:
+        for table in ARCHIVE_TABLES:
+            new_table = archive_table_name(table, archive_id)
+            connection.execute(text(f"CREATE TABLE IF NOT EXISTS {new_table} LIKE {table}"))
+        seed_archive_categories(connection, archive_id)
+        seed_place_categories(connection, archive_id)
 
 
 @app.get("/api/health")
@@ -308,18 +371,65 @@ def version():
 
 @app.get("/api/session")
 def session_status(request: Request):
-    return {"authenticated": request.session.get("authenticated") is True}
+    try:
+        archive_id = current_archive(request)
+    except HTTPException:
+        return {"authenticated": False}
+    return {"authenticated": True, "archiveId": archive_id}
+
+
+@app.post("/api/signup", status_code=201)
+def signup(body: LoginBody):
+    username = body.username.strip().lower()
+    if not USERNAME_PATTERN.fullmatch(username):
+        raise HTTPException(422, "아이디는 영문 소문자와 숫자, 밑줄, 하이픈으로 3~32자여야 해요.")
+    if len(body.password) < 8:
+        raise HTTPException(422, "비밀번호는 8자 이상이어야 해요.")
+    hashed = password_hash(body.password, secrets.token_bytes(16))
+    try:
+        with engine.begin() as connection:
+            account_id = connection.execute(text(
+                "INSERT INTO accounts (username, password_hash) VALUES (:username, :password)"
+            ), {"username": username, "password": hashed}).lastrowid
+    except IntegrityError:
+        raise HTTPException(409, "이미 사용 중인 아이디예요.") from None
+    try:
+        provision_archive(account_id)
+        with engine.begin() as connection:
+            connection.execute(text("UPDATE accounts SET ready=TRUE WHERE account_id=:id"), {"id": account_id})
+    except Exception:
+        with engine.begin() as connection:
+            for table in ARCHIVE_TABLES:
+                connection.execute(text(f"DROP TABLE IF EXISTS {archive_table_name(table, account_id)}"))
+            connection.execute(text("DELETE FROM accounts WHERE account_id=:id AND ready=FALSE"), {"id": account_id})
+        raise
+    return {"ok": True}
 
 
 @app.post("/api/login")
 def login(body: LoginBody, request: Request):
-    # Single-account private service. Use a long, unique password in .env.
-    if not secrets.compare_digest(body.password, ARCHIVE_PASSWORD):
+    username = body.username.strip().lower()
+    account_id = None
+    if username:
+        with engine.connect() as connection:
+            account = connection.execute(text(
+                "SELECT account_id, password_hash FROM accounts WHERE username=:username AND ready=TRUE"
+            ), {"username": username}).first()
+        saved = account.password_hash if account else ""
+        salt = bytes.fromhex(saved.split(":", 1)[0]) if account else bytes(16)
+        valid = secrets.compare_digest(password_hash(body.password, salt), saved)
+        if valid:
+            account_id = account.account_id
+    else:
+        valid = secrets.compare_digest(body.password.encode(), ARCHIVE_PASSWORD.encode())
+    if not valid:
         time.sleep(0.8)
-        raise HTTPException(status_code=401, detail="비밀번호가 올바르지 않습니다.")
+        raise HTTPException(401, "아이디 또는 비밀번호가 올바르지 않아요.")
     request.session.clear()
     request.session["authenticated"] = True
-    return {"ok": True}
+    if account_id is not None:
+        request.session["account_id"] = account_id
+    return {"ok": True, "archiveId": account_id or 0}
 
 
 @app.post("/api/logout")
@@ -330,16 +440,18 @@ def logout(request: Request):
 
 @app.get("/api/settings")
 def get_settings(request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_settings_table = archive_table_name("archive_settings", archive_id)
     with engine.connect() as connection:
-        rows = connection.execute(text("SELECT setting_key, setting_value FROM archive_settings WHERE setting_key IN ('relationship_start', 'header_phrase')")).all()
+        rows = connection.execute(text(f"SELECT setting_key, setting_value FROM {archive_settings_table} WHERE setting_key IN ('relationship_start', 'header_phrase')")).all()
     settings = {row[0]: row[1] for row in rows}
     return {"relationshipStart": settings.get('relationship_start', ''), "headerPhrase": settings.get('header_phrase', '')}
 
 
 @app.put("/api/settings")
 def put_settings(body: ArchiveSettingsBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_settings_table = archive_table_name("archive_settings", archive_id)
     value = body.relationshipStart.strip()
     if value:
         try:
@@ -352,13 +464,13 @@ def put_settings(body: ArchiveSettingsBody, request: Request):
             raise HTTPException(status_code=422, detail="연애 시작일은 오늘 이후일 수 없습니다.")
     phrase = body.headerPhrase.strip()
     with engine.begin() as connection:
-        connection.execute(text("""
-            INSERT INTO archive_settings (setting_key, setting_value)
+        connection.execute(text(f"""
+            INSERT INTO {archive_settings_table} (setting_key, setting_value)
             VALUES ('relationship_start', :value)
             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
         """), {"value": value})
-        connection.execute(text("""
-            INSERT INTO archive_settings (setting_key, setting_value)
+        connection.execute(text(f"""
+            INSERT INTO {archive_settings_table} (setting_key, setting_value)
             VALUES ('header_phrase', :phrase)
             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
         """), {"phrase": phrase})
@@ -367,22 +479,24 @@ def put_settings(body: ArchiveSettingsBody, request: Request):
 
 @app.get("/api/categories")
 def get_categories(request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_categories_table = archive_table_name("archive_categories", archive_id)
     with engine.connect() as connection:
-        rows = connection.execute(text("SELECT category_id AS id, name, is_default AS isDefault, sort_order AS sortOrder FROM archive_categories ORDER BY sort_order, name")).mappings().all()
+        rows = connection.execute(text(f"SELECT category_id AS id, name, is_default AS isDefault, sort_order AS sortOrder FROM {archive_categories_table} ORDER BY sort_order, name")).mappings().all()
     return {"categories": [dict(row) for row in rows]}
 
 
 @app.post("/api/categories")
 def create_category(body: CategoryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_categories_table = archive_table_name("archive_categories", archive_id)
     name = body.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="카테고리 이름을 입력해 주세요.")
     try:
         with engine.begin() as connection:
-            next_order = connection.execute(text("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM archive_categories")).scalar_one()
-            result = connection.execute(text("INSERT INTO archive_categories (name, is_default, sort_order, created_at) VALUES (:name, FALSE, :sort_order, :created_at)"), {"name": name, "sort_order": next_order, "created_at": int(time.time() * 1000)})
+            next_order = connection.execute(text(f"SELECT COALESCE(MAX(sort_order), 0) + 1 FROM {archive_categories_table}")).scalar_one()
+            result = connection.execute(text(f"INSERT INTO {archive_categories_table} (name, is_default, sort_order, created_at) VALUES (:name, FALSE, :sort_order, :created_at)"), {"name": name, "sort_order": next_order, "created_at": int(time.time() * 1000)})
             category_id = result.lastrowid
     except Exception as exc:
         if "duplicate" in str(exc).lower() or "1062" in str(exc):
@@ -393,18 +507,20 @@ def create_category(body: CategoryBody, request: Request):
 
 @app.put("/api/categories/{category_id}")
 def rename_category(category_id: int, body: CategoryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_categories_table = archive_table_name("archive_categories", archive_id)
+    records_table = archive_table_name("records", archive_id)
     name = body.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="카테고리 이름을 입력해 주세요.")
     try:
         with engine.begin() as connection:
-            old = connection.execute(text("SELECT name FROM archive_categories WHERE category_id=:id"), {"id": category_id}).scalar_one_or_none()
+            old = connection.execute(text(f"SELECT name FROM {archive_categories_table} WHERE category_id=:id"), {"id": category_id}).scalar_one_or_none()
             if old is None:
                 raise HTTPException(status_code=404, detail="카테고리를 찾을 수 없어요.")
             if old != name:
-                connection.execute(text("UPDATE records SET category=:new_name WHERE category=:old_name"), {"new_name": name, "old_name": old})
-                connection.execute(text("UPDATE archive_categories SET name=:name WHERE category_id=:id"), {"name": name, "id": category_id})
+                connection.execute(text(f"UPDATE {records_table} SET category=:new_name WHERE category=:old_name"), {"new_name": name, "old_name": old})
+                connection.execute(text(f"UPDATE {archive_categories_table} SET name=:name WHERE category_id=:id"), {"name": name, "id": category_id})
     except HTTPException:
         raise
     except Exception as exc:
@@ -416,15 +532,17 @@ def rename_category(category_id: int, body: CategoryBody, request: Request):
 
 @app.delete("/api/categories/{category_id}")
 def delete_category(category_id: int, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    archive_categories_table = archive_table_name("archive_categories", archive_id)
+    records_table = archive_table_name("records", archive_id)
     with engine.begin() as connection:
-        row = connection.execute(text("SELECT name FROM archive_categories WHERE category_id=:id"), {"id": category_id}).mappings().first()
+        row = connection.execute(text(f"SELECT name FROM {archive_categories_table} WHERE category_id=:id"), {"id": category_id}).mappings().first()
         if not row:
             raise HTTPException(status_code=404, detail="카테고리를 찾을 수 없어요.")
-        used = connection.execute(text("SELECT COUNT(*) FROM records WHERE category=:name"), {"name": row["name"]}).scalar_one()
+        used = connection.execute(text(f"SELECT COUNT(*) FROM {records_table} WHERE category=:name"), {"name": row["name"]}).scalar_one()
         if used:
             raise HTTPException(status_code=409, detail=f"이 카테고리를 사용하는 기록이 {used}개 있어요. 기록을 다른 카테고리로 옮긴 뒤 삭제해 주세요.")
-        connection.execute(text("DELETE FROM archive_categories WHERE category_id=:id"), {"id": category_id})
+        connection.execute(text(f"DELETE FROM {archive_categories_table} WHERE category_id=:id"), {"id": category_id})
     return {"ok": True}
 
 
@@ -448,25 +566,27 @@ def _duplicate_place_category() -> HTTPException:
 
 @app.get("/api/place-categories")
 def get_place_categories(request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    place_categories_table = archive_table_name("place_categories", archive_id)
     with engine.connect() as connection:
         rows = connection.execute(text(
-            "SELECT place_category_id AS id, name, color, sort_order AS sortOrder FROM place_categories ORDER BY sort_order, place_category_id"
+            f"SELECT place_category_id AS id, name, color, sort_order AS sortOrder FROM {place_categories_table} ORDER BY sort_order, place_category_id"
         )).mappings().all()
     return {"categories": [dict(row) for row in rows]}
 
 
 @app.post("/api/place-categories")
 def create_place_category(body: PlaceCategoryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    place_categories_table = archive_table_name("place_categories", archive_id)
     name, color = place_category_fields(body)
     try:
         with engine.begin() as connection:
-            if connection.execute(text("SELECT 1 FROM place_categories WHERE name=:name"), {"name": name}).first():
+            if connection.execute(text(f"SELECT 1 FROM {place_categories_table} WHERE name=:name"), {"name": name}).first():
                 raise _duplicate_place_category()
-            next_order = connection.execute(text("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM place_categories")).scalar_one()
+            next_order = connection.execute(text(f"SELECT COALESCE(MAX(sort_order), 0) + 1 FROM {place_categories_table}")).scalar_one()
             result = connection.execute(
-                text("INSERT INTO place_categories (name, color, sort_order, created_at) VALUES (:name, :color, :sort_order, :created_at)"),
+                text(f"INSERT INTO {place_categories_table} (name, color, sort_order, created_at) VALUES (:name, :color, :sort_order, :created_at)"),
                 {"name": name, "color": color, "sort_order": next_order, "created_at": int(time.time() * 1000)},
             )
             category_id = result.lastrowid
@@ -477,16 +597,17 @@ def create_place_category(body: PlaceCategoryBody, request: Request):
 
 @app.put("/api/place-categories/{category_id}")
 def update_place_category(category_id: int, body: PlaceCategoryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    place_categories_table = archive_table_name("place_categories", archive_id)
     name, color = place_category_fields(body)
     try:
         with engine.begin() as connection:
-            if connection.execute(text("SELECT 1 FROM place_categories WHERE place_category_id=:id"), {"id": category_id}).first() is None:
+            if connection.execute(text(f"SELECT 1 FROM {place_categories_table} WHERE place_category_id=:id"), {"id": category_id}).first() is None:
                 raise HTTPException(status_code=404, detail="장소 카테고리를 찾을 수 없어요.")
-            if connection.execute(text("SELECT 1 FROM place_categories WHERE name=:name AND place_category_id<>:id"), {"name": name, "id": category_id}).first():
+            if connection.execute(text(f"SELECT 1 FROM {place_categories_table} WHERE name=:name AND place_category_id<>:id"), {"name": name, "id": category_id}).first():
                 raise _duplicate_place_category()
             connection.execute(
-                text("UPDATE place_categories SET name=:name, color=:color WHERE place_category_id=:id"),
+                text(f"UPDATE {place_categories_table} SET name=:name, color=:color WHERE place_category_id=:id"),
                 {"name": name, "color": color, "id": category_id},
             )
     except IntegrityError:
@@ -496,13 +617,15 @@ def update_place_category(category_id: int, body: PlaceCategoryBody, request: Re
 
 @app.delete("/api/place-categories/{category_id}")
 def delete_place_category(category_id: int, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    place_categories_table = archive_table_name("place_categories", archive_id)
+    records_table = archive_table_name("records", archive_id)
     # 장소 기록은 지우지 않고 미분류(NULL)로 돌린 뒤 카테고리만 삭제한다(한 트랜잭션).
     with engine.begin() as connection:
-        if connection.execute(text("SELECT 1 FROM place_categories WHERE place_category_id=:id"), {"id": category_id}).first() is None:
+        if connection.execute(text(f"SELECT 1 FROM {place_categories_table} WHERE place_category_id=:id"), {"id": category_id}).first() is None:
             raise HTTPException(status_code=404, detail="장소 카테고리를 찾을 수 없어요.")
-        moved = connection.execute(text("UPDATE records SET place_category_id=NULL WHERE place_category_id=:id"), {"id": category_id}).rowcount
-        connection.execute(text("DELETE FROM place_categories WHERE place_category_id=:id"), {"id": category_id})
+        moved = connection.execute(text(f"UPDATE {records_table} SET place_category_id=NULL WHERE place_category_id=:id"), {"id": category_id}).rowcount
+        connection.execute(text(f"DELETE FROM {place_categories_table} WHERE place_category_id=:id"), {"id": category_id})
     return {"ok": True, "uncategorized": moved}
 
 
@@ -526,23 +649,25 @@ def anniversary_json(row) -> dict:
 
 @app.get("/api/anniversaries")
 def get_anniversaries(request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    anniversaries_table = archive_table_name("anniversaries", archive_id)
     with engine.connect() as connection:
         rows = connection.execute(text(
-            "SELECT anniversary_id AS id, name, anniversary_date AS date, repeat_yearly AS repeatYearly FROM anniversaries ORDER BY anniversary_date, anniversary_id"
+            f"SELECT anniversary_id AS id, name, anniversary_date AS date, repeat_yearly AS repeatYearly FROM {anniversaries_table} ORDER BY anniversary_date, anniversary_id"
         )).mappings().all()
     return {"anniversaries": [anniversary_json(row) for row in rows]}
 
 
 @app.post("/api/anniversaries")
 def create_anniversary(body: AnniversaryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    anniversaries_table = archive_table_name("anniversaries", archive_id)
     name, date = anniversary_fields(body)
     with engine.begin() as connection:
-        if connection.execute(text("SELECT COUNT(*) FROM anniversaries")).scalar_one() >= ANNIVERSARY_LIMIT:
+        if connection.execute(text(f"SELECT COUNT(*) FROM {anniversaries_table}")).scalar_one() >= ANNIVERSARY_LIMIT:
             raise HTTPException(status_code=409, detail=f"기념일은 최대 {ANNIVERSARY_LIMIT}개까지 등록할 수 있어요.")
         result = connection.execute(
-            text("INSERT INTO anniversaries (name, anniversary_date, repeat_yearly, created_at) VALUES (:name, :date, :repeat, :created_at)"),
+            text(f"INSERT INTO {anniversaries_table} (name, anniversary_date, repeat_yearly, created_at) VALUES (:name, :date, :repeat, :created_at)"),
             {"name": name, "date": date, "repeat": body.repeatYearly, "created_at": int(time.time() * 1000)},
         )
         anniversary_id = result.lastrowid
@@ -551,13 +676,14 @@ def create_anniversary(body: AnniversaryBody, request: Request):
 
 @app.put("/api/anniversaries/{anniversary_id}")
 def update_anniversary(anniversary_id: int, body: AnniversaryBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    anniversaries_table = archive_table_name("anniversaries", archive_id)
     name, date = anniversary_fields(body)
     with engine.begin() as connection:
-        if connection.execute(text("SELECT 1 FROM anniversaries WHERE anniversary_id=:id"), {"id": anniversary_id}).first() is None:
+        if connection.execute(text(f"SELECT 1 FROM {anniversaries_table} WHERE anniversary_id=:id"), {"id": anniversary_id}).first() is None:
             raise HTTPException(status_code=404, detail="기념일을 찾을 수 없어요.")
         connection.execute(
-            text("UPDATE anniversaries SET name=:name, anniversary_date=:date, repeat_yearly=:repeat WHERE anniversary_id=:id"),
+            text(f"UPDATE {anniversaries_table} SET name=:name, anniversary_date=:date, repeat_yearly=:repeat WHERE anniversary_id=:id"),
             {"name": name, "date": date, "repeat": body.repeatYearly, "id": anniversary_id},
         )
     return {"id": anniversary_id, "name": name, "date": date, "repeatYearly": body.repeatYearly}
@@ -565,9 +691,10 @@ def update_anniversary(anniversary_id: int, body: AnniversaryBody, request: Requ
 
 @app.delete("/api/anniversaries/{anniversary_id}")
 def delete_anniversary(anniversary_id: int, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    anniversaries_table = archive_table_name("anniversaries", archive_id)
     with engine.begin() as connection:
-        deleted = connection.execute(text("DELETE FROM anniversaries WHERE anniversary_id=:id"), {"id": anniversary_id}).rowcount
+        deleted = connection.execute(text(f"DELETE FROM {anniversaries_table} WHERE anniversary_id=:id"), {"id": anniversary_id}).rowcount
     if not deleted:
         raise HTTPException(status_code=404, detail="기념일을 찾을 수 없어요.")
     return {"ok": True}
@@ -836,13 +963,14 @@ def create_diary_drafts(body: DiaryInput, request: Request):
 
 @app.get("/api/records")
 def get_records(request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    records_table = archive_table_name("records", archive_id)
     with engine.connect() as connection:
-        rows = connection.execute(text("""
+        rows = connection.execute(text(f"""
             SELECT record_id, record_type, record_date, title, body, category,
                    certainty, tags, place, place_kind, place_category_id, address, latitude, longitude,
                    item_kind, giver, image, media_type, images, created_at, updated_at
-            FROM records
+            FROM {records_table}
             ORDER BY record_date DESC, updated_at DESC
         """)).mappings().all()
 
@@ -891,7 +1019,9 @@ def get_records(request: Request):
 
 @app.put("/api/records")
 def put_records(body: RecordsBody, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
+    place_categories_table = archive_table_name("place_categories", archive_id)
+    records_table = archive_table_name("records", archive_id)
     if len(body.records) > 10000:
         raise HTTPException(status_code=413, detail="기록이 너무 많습니다.")
 
@@ -948,14 +1078,14 @@ def put_records(body: RecordsBody, request: Request):
     # The transaction means a failed import/save won't leave a half-written list.
     with engine.begin() as connection:
         # 없는 카테고리 id(오래된 탭 등)는 NULL로 저장해 저장 전체가 막히지 않게 한다.
-        known_ids = {row[0] for row in connection.execute(text("SELECT place_category_id FROM place_categories"))}
+        known_ids = {row[0] for row in connection.execute(text(f"SELECT place_category_id FROM {place_categories_table}"))}
         for row in rows:
             if row["place_category_id"] not in known_ids:
                 row["place_category_id"] = None
-        connection.execute(text("DELETE FROM records"))
+        connection.execute(text(f"DELETE FROM {records_table}"))
         if rows:
-            connection.execute(text("""
-                INSERT INTO records
+            connection.execute(text(f"""
+                INSERT INTO {records_table}
                     (record_id, record_type, record_date, title, body, category,
                      certainty, tags, place, place_kind, place_category_id, address, latitude, longitude, item_kind, giver, image, media_type, images, created_at, updated_at)
                 VALUES
@@ -967,7 +1097,7 @@ def put_records(body: RecordsBody, request: Request):
 
 @app.post("/api/photos")
 async def upload_photo(request: Request, file: UploadFile = File(...)):
-    require_auth(request)
+    archive_id = current_archive(request)
     allowed_types = {
         "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
         "image/gif": "gif", "image/heic": "heic", "image/heif": "heif",
@@ -985,18 +1115,18 @@ async def upload_photo(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail=limit_label)
     key = f"{uuid.uuid4().hex}.{extension}"
     photo_store.put_object(
-        Bucket=BUCKET, Key=key, Body=data, ContentType=content_type,
+        Bucket=BUCKET, Key=f"a{archive_id}/{key}" if archive_id else key, Body=data, ContentType=content_type,
         Metadata={"uploaded-at": datetime.now(timezone.utc).isoformat()},
     )
     return {"url": f"/api/photos/{key}", "mediaType": "video" if is_video else "image"}
 
 @app.get("/api/photos/{key}")
 def get_photo(key: str, request: Request):
-    require_auth(request)
+    archive_id = current_archive(request)
     if "/" in key or ".." in key:
         raise HTTPException(status_code=400, detail="잘못된 파일 키입니다.")
     try:
-        stored = photo_store.get_object(Bucket=BUCKET, Key=key)
+        stored = photo_store.get_object(Bucket=BUCKET, Key=f"a{archive_id}/{key}" if archive_id else key)
         return StreamingResponse(
             stored["Body"],
             media_type=stored.get("ContentType", "application/octet-stream"),
