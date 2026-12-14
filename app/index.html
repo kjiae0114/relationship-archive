@@ -6,12 +6,12 @@
 <title>NFA — Never Fade Away</title>
 <style>
 :root{color-scheme:dark;--bg:#17171b;--panel:#202026;--panel2:#26262e;--line:#353540;--text:#efedf4;--muted:#a4a1b0;--accent:#c2a7ff;--accent2:#352d47;--danger:#e99aa5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{min-height:100vh}.app-header{height:64px;position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:14px;padding:0 24px;background:rgba(23,23,27,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.menu-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);display:grid;place-items:center;font-size:19px}.menu-toggle:hover{border-color:#777086;background:var(--panel2)}.header-brand{display:flex;align-items:baseline;gap:11px;min-width:0}.header-brand strong{font-size:19px;letter-spacing:.1em}.header-brand span{font-size:10px;letter-spacing:.18em;color:#777383;white-space:nowrap}.header-custom-phrase{margin-left:14px;padding-left:15px;border-left:1px solid var(--line);font-size:13px;color:#d0c9df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:min(55vw,680px)}.header-custom-phrase:empty{display:none}.sidebar{position:fixed;inset:64px auto 0 0;width:238px;border-right:1px solid var(--line);background:#1b1b21;padding:24px 16px;display:flex;flex-direction:column;z-index:12;transition:width .22s ease,transform .22s ease;overflow-x:hidden}.app.sidebar-collapsed .sidebar{width:68px;padding:24px 10px}.app.sidebar-collapsed .main{margin-left:68px}.app.sidebar-collapsed .brand{padding:2px 0 24px;text-align:center}.app.sidebar-collapsed .brand small,.app.sidebar-collapsed .brand .brand-sub,.app.sidebar-collapsed .nav-label{display:none}.app.sidebar-collapsed .brand h2{font-size:18px;margin:0}.app.sidebar-collapsed .nav button{justify-content:center;padding:12px 0;gap:0;font-size:0}.app.sidebar-collapsed .nav .ico{font-size:19px;width:auto}.app.sidebar-collapsed .side-bottom{display:none}.sidebar-backdrop{display:none}.brand{padding:2px 10px 28px}.brand small{color:var(--muted);letter-spacing:.16em;font-size:10px}.brand h2{font-size:25px;margin:8px 0 0;font-weight:750;letter-spacing:.04em}.brand .brand-sub{display:block;color:#777383;font-size:10px;letter-spacing:.16em;margin-top:4px;font-weight:400}.nav-label{color:#777583;font-size:10px;letter-spacing:.14em;padding:12px 12px 8px}.nav{display:grid;gap:5px}.nav button{border:0;color:#aaa7b5;background:transparent;text-align:left;padding:11px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:var(--accent2);color:#eee7ff}.nav .ico{width:18px;text-align:center;font-size:16px}.side-bottom{margin-top:auto;padding:12px;color:#888593;font-size:12px;line-height:1.7}.side-bottom strong{color:#bdb9c8;font-weight:500}.server-status{display:flex;align-items:center;gap:8px;margin-top:auto;padding:10px 12px 2px;color:#888593;font-size:11px;letter-spacing:.01em;white-space:nowrap}.server-status-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#b7a6e6;opacity:.9}.server-status[data-state="online"] .server-status-dot{background:#8fc6a4}.server-status[data-state="offline"] .server-status-dot{background:#d98991}.server-status[data-state="checking"] .server-status-dot{background:#b7a6e6}.app.sidebar-collapsed .server-status{display:none}.main{margin-left:238px;padding:30px clamp(22px,4vw,62px) 70px;max-width:1500px;transition:margin-left .22s ease}.topline{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:36px}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--accent);font-weight:650}.page-title{font-size:30px;letter-spacing:-.055em;margin:6px 0 3px;font-weight:650}.subtitle{color:var(--muted);font-size:14px}.actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 14px}.btn:hover{border-color:#777086}.btn.primary{background:var(--accent);color:#20192c;border-color:var(--accent);font-weight:650}.btn.ghost{background:transparent}.btn.danger{color:var(--danger)}.searchbar{display:flex;gap:10px;margin-bottom:22px}.search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);outline:none}.search:focus,input:focus,textarea:focus,select:focus{border-color:#8d79ba;outline:none}.filter{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px}.stat{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:17px 19px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:5px;font-weight:620;letter-spacing:-.04em}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 14px}.section-head h3{font-size:16px;margin:0;font-weight:600}.section-head span{color:var(--muted);font-size:12px}.record-list{display:grid;gap:10px}.record{display:grid;grid-template-columns:100px 1fr auto;gap:16px;align-items:start;padding:17px 18px;border:1px solid var(--line);background:var(--panel);border-radius:14px}.record-date{color:var(--muted);font-size:12px;padding-top:3px}.type{font-size:10px;color:var(--accent);letter-spacing:.1em;margin-bottom:5px}.record h4{font-size:15px;margin:0 0 5px;font-weight:600}.record p{color:#c5c2ce;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{color:#d1c1ff;background:#302a3e;border-radius:6px;padding:3px 7px;font-size:11px}.record-actions{display:flex;gap:6px}.iconbtn{border:0;background:transparent;color:#9995a5;padding:4px 6px;border-radius:6px}.iconbtn:hover{background:#34313d;color:#fff}.photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.photo-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;position:relative}.media-count{position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:7px;background:#17171ccc;color:#fff;font-size:11px}.photo-card img,.photo-card video{width:100%;height:170px;object-fit:cover;display:block;background:#2c2a32}.photo-info{padding:11px}.photo-info strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.photo-info small{color:var(--muted)}.photo-card .photo-tools{display:flex;justify-content:flex-end;padding:0 8px 8px}.empty{border:1px dashed #45434f;border-radius:14px;padding:42px 20px;text-align:center;color:var(--muted)}.empty strong{display:block;color:#ddd8e7;margin-bottom:5px}.person-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.view-switch,.person-toolbar-actions,.category-add-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.category-manager-list{display:grid;gap:8px;margin-top:14px}.category-manager-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.category-manager-row input{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 11px}.category-manager-row small{color:var(--muted)}.person-grid,.place-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info-card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px}.info-card h4{margin:0 0 6px;font-size:16px}.info-card p{white-space:pre-wrap;color:#c5c2ce;margin:0}.info-card .meta{font-size:11px;color:var(--muted);margin-bottom:12px}.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.calendar-month{display:flex;align-items:center;gap:12px}.calendar-month strong{font-size:20px;min-width:130px;text-align:center;letter-spacing:-.03em}.calendar-nav{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px}.calendar-today{font-size:12px;padding:8px 11px}.calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:0 0 12px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekday{text-align:center;color:var(--muted);font-size:11px;padding:8px 0}.calendar-day{min-width:0;min-height:88px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);padding:9px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;transition:border-color .15s,background .15s}.calendar-day:hover{border-color:#81739d;background:var(--panel2)}.calendar-day.outside{opacity:.4}.calendar-day.today .day-number{color:var(--accent);font-weight:750}.calendar-day.selected{border-color:var(--accent);background:var(--accent2);box-shadow:inset 0 0 0 1px var(--accent)}.day-number{font-size:13px;font-weight:550}.day-count{font-size:10px;color:#e1d5ff;background:#39304b;border-radius:6px;padding:2px 5px;max-width:100%;white-space:nowrap}.day-dots{display:flex;gap:4px;flex-wrap:wrap}.day-dot{width:5px;height:5px;border-radius:50%;background:#c2a7ff}.day-dot.photo{background:#8fc6a4}.day-dot.person{background:#e99aa5}.day-dot.place{background:#e6c27b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{min-height:100vh}.app-header{height:64px;position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:14px;padding:0 24px;background:rgba(23,23,27,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.menu-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);display:grid;place-items:center;font-size:19px}.menu-toggle:hover{border-color:#777086;background:var(--panel2)}.header-brand{display:flex;align-items:baseline;gap:11px;min-width:0}.header-brand strong{font-size:19px;letter-spacing:.1em}.header-brand span{font-size:10px;letter-spacing:.18em;color:#777383;white-space:nowrap}.header-custom-phrase{margin-left:14px;padding-left:15px;border-left:1px solid var(--line);font-size:13px;color:#d0c9df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:min(55vw,680px)}.header-custom-phrase:empty{display:none}.sidebar{position:fixed;inset:64px auto 0 0;width:238px;border-right:1px solid var(--line);background:#1b1b21;padding:24px 16px;display:flex;flex-direction:column;z-index:12;transition:width .22s ease,transform .22s ease;overflow-x:hidden}.app.sidebar-collapsed .sidebar{width:68px;padding:24px 10px}.app.sidebar-collapsed .main{margin-left:68px}.app.sidebar-collapsed .brand{padding:2px 0 24px;text-align:center}.app.sidebar-collapsed .brand small,.app.sidebar-collapsed .brand .brand-sub,.app.sidebar-collapsed .nav-label{display:none}.app.sidebar-collapsed .brand h2{font-size:18px;margin:0}.app.sidebar-collapsed .nav button{justify-content:center;padding:12px 0;gap:0;font-size:0}.app.sidebar-collapsed .nav .ico{font-size:19px;width:auto}.app.sidebar-collapsed .side-bottom{display:none}.sidebar-backdrop{display:none}.brand{padding:2px 10px 28px}.brand small{color:var(--muted);letter-spacing:.16em;font-size:10px}.brand h2{font-size:25px;margin:8px 0 0;font-weight:750;letter-spacing:.04em}.brand .brand-sub{display:block;color:#777383;font-size:10px;letter-spacing:.16em;margin-top:4px;font-weight:400}.nav-label{color:#777583;font-size:10px;letter-spacing:.14em;padding:12px 12px 8px}.nav{display:grid;gap:5px}.nav button{border:0;color:#aaa7b5;background:transparent;text-align:left;padding:11px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}.nav button.active,.nav button:hover{background:var(--accent2);color:#eee7ff}.nav .ico{width:18px;text-align:center;font-size:16px}.side-bottom{margin-top:auto;padding:12px;color:#888593;font-size:12px;line-height:1.7}.side-bottom strong{color:#bdb9c8;font-weight:500}.server-status{display:flex;align-items:center;gap:6px;color:#888593;font-size:11px;letter-spacing:.01em;white-space:nowrap}.server-status-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#b7a6e6;opacity:.9}.server-status[data-state="online"] .server-status-dot{background:#8fc6a4}.server-status[data-state="offline"] .server-status-dot{background:#d98991}.server-status[data-state="checking"] .server-status-dot{background:#b7a6e6}.main{margin-left:238px;padding:30px clamp(22px,4vw,62px) 70px;max-width:1500px;transition:margin-left .22s ease}.topline{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:36px}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--accent);font-weight:650}.page-title{font-size:30px;letter-spacing:-.055em;margin:6px 0 3px;font-weight:650}.subtitle{color:var(--muted);font-size:14px}.actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 14px}.btn:hover{border-color:#777086}.btn.primary{background:var(--accent);color:#20192c;border-color:var(--accent);font-weight:650}.btn.ghost{background:transparent}.btn.danger{color:var(--danger)}.searchbar{display:flex;gap:10px;margin-bottom:22px}.search{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);outline:none}.search:focus,input:focus,textarea:focus,select:focus{border-color:#8d79ba;outline:none}.filter{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:28px}.stat{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:17px 19px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:26px;margin-top:5px;font-weight:620;letter-spacing:-.04em}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 14px}.section-head h3{font-size:16px;margin:0;font-weight:600}.section-head span{color:var(--muted);font-size:12px}.record-list{display:grid;gap:10px}.record{display:grid;grid-template-columns:100px 1fr auto;gap:16px;align-items:start;padding:17px 18px;border:1px solid var(--line);background:var(--panel);border-radius:14px}.record-date{color:var(--muted);font-size:12px;padding-top:3px}.type{font-size:10px;color:var(--accent);letter-spacing:.1em;margin-bottom:5px}.record h4{font-size:15px;margin:0 0 5px;font-weight:600}.record p{color:#c5c2ce;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{color:#d1c1ff;background:#302a3e;border-radius:6px;padding:3px 7px;font-size:11px}.record-actions{display:flex;gap:6px}.iconbtn{border:0;background:transparent;color:#9995a5;padding:4px 6px;border-radius:6px}.iconbtn:hover{background:#34313d;color:#fff}.photo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.photo-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;position:relative}.media-count{position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:7px;background:#17171ccc;color:#fff;font-size:11px}.photo-card img,.photo-card video{width:100%;height:170px;object-fit:cover;display:block;background:#2c2a32}.photo-info{padding:11px}.photo-info strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.photo-info small{color:var(--muted)}.photo-card .photo-tools{display:flex;justify-content:flex-end;padding:0 8px 8px}.empty{border:1px dashed #45434f;border-radius:14px;padding:42px 20px;text-align:center;color:var(--muted)}.empty strong{display:block;color:#ddd8e7;margin-bottom:5px}.person-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.view-switch,.person-toolbar-actions,.category-add-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.category-manager-list{display:grid;gap:8px;margin-top:14px}.category-manager-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.category-manager-row input{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px 11px}.category-manager-row small{color:var(--muted)}.person-grid,.place-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info-card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px}.info-card h4{margin:0 0 6px;font-size:16px}.info-card p{white-space:pre-wrap;color:#c5c2ce;margin:0}.info-card .meta{font-size:11px;color:var(--muted);margin-bottom:12px}.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.calendar-month{display:flex;align-items:center;gap:12px}.calendar-month strong{font-size:20px;min-width:130px;text-align:center;letter-spacing:-.03em}.calendar-nav{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:18px}.calendar-today{font-size:12px;padding:8px 11px}.calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:0 0 12px}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calendar-weekday{text-align:center;color:var(--muted);font-size:11px;padding:8px 0}.calendar-day{min-width:0;min-height:88px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);padding:9px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;transition:border-color .15s,background .15s}.calendar-day:hover{border-color:#81739d;background:var(--panel2)}.calendar-day.outside{opacity:.4}.calendar-day.today .day-number{color:var(--accent);font-weight:750}.calendar-day.selected{border-color:var(--accent);background:var(--accent2);box-shadow:inset 0 0 0 1px var(--accent)}.day-number{font-size:13px;font-weight:550}.day-count{font-size:10px;color:#e1d5ff;background:#39304b;border-radius:6px;padding:2px 5px;max-width:100%;white-space:nowrap}.day-dots{display:flex;gap:4px;flex-wrap:wrap}.day-dot{width:5px;height:5px;border-radius:50%;background:#c2a7ff}.day-dot.photo{background:#8fc6a4}.day-dot.person{background:#e99aa5}.day-dot.place{background:#e6c27b}
 .day-dot.music{background:#7fb3e6}
 .day-dot.movie{background:#e08f6a}.calendar-selected{margin-top:26px}.calendar-selected-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.calendar-selected-head h3{margin:0;font-size:17px}.calendar-selected-head p{margin:3px 0 0;color:var(--muted);font-size:12px}.calendar-records{display:grid;gap:9px}.calendar-record{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);background:var(--panel);border-radius:12px}.calendar-record-main{min-width:0;cursor:pointer}.calendar-record-main strong{display:block;font-size:14px;overflow-wrap:anywhere}.calendar-record-main p{margin:3px 0 0;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calendar-record-meta{color:var(--muted);font-size:11px}.calendar-record-type{color:var(--accent);font-size:10px;margin-bottom:3px}.calendar-empty{padding:25px 18px}.calendar-empty .btn{margin-top:13px}
 .hidden{display:none!important}.modal-backdrop{position:fixed;inset:0;background:#0009;z-index:20;display:grid;place-items:center;padding:16px}.modal{width:min(680px,100%);max-height:90vh;overflow:auto;background:#202026;border:1px solid #45414f;border-radius:18px;box-shadow:0 24px 90px #0008}.modal-head{padding:21px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.modal-head h3{margin:0;font-size:18px}.modal-body{padding:22px 24px;display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field.full{grid-column:1/-1}.field label{font-size:12px;color:#bdb9c8}.field input,.field textarea,.field select{width:100%;background:#17171c;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px 11px}.field textarea{resize:vertical;min-height:110px}.field input[type=file]{padding:9px}.media-preview{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#17171c}.media-preview[hidden]{display:none}.media-preview img,.media-preview video{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:8px;background:#0d0d10}.media-preview-caption{margin-top:7px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}.hint{font-size:11px;color:var(--muted)}.modal-foot{display:flex;justify-content:flex-end;gap:9px;padding:16px 24px;border-top:1px solid var(--line)}.record[data-detail],.info-card[data-detail]{cursor:pointer}.record[data-detail]:hover,.info-card[data-detail]:hover{border-color:#6d647d}.photo-info strong[data-detail],.photo-card img[data-detail]{cursor:pointer}.detail-modal{width:min(760px,100%)}.detail-body{padding:22px 24px;display:grid;gap:14px}.detail-meta{font-size:12px;color:var(--muted)}.detail-title{font-size:25px;line-height:1.3;margin:0}.detail-content{white-space:pre-wrap;overflow-wrap:anywhere;color:#d4d0dc}.detail-tags{display:flex;gap:7px;flex-wrap:wrap}.detail-media{max-width:100%;max-height:55vh;display:block;margin:0 auto;border-radius:10px;background:#111}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e9e1fa;color:#21192f;padding:10px 16px;border-radius:9px;box-shadow:0 5px 30px #0005;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}.toast.show{opacity:1}.gallery-toolbar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 15px;color:var(--muted);font-size:12px}.date-link{color:var(--accent);text-decoration:none;cursor:pointer}.footer-note{color:#7f7b8b;font-size:11px;margin-top:35px}.mobile-head{display:none}
 @media(max-width:900px){.sidebar{width:210px}.main{margin-left:210px;padding:26px 22px}.app.sidebar-collapsed .sidebar{width:68px}.app.sidebar-collapsed .main{margin-left:68px}.photo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.record{grid-template-columns:78px 1fr auto}}
-@media(max-width:650px){.app-header{height:58px;padding:0 14px;gap:11px}.header-brand strong{font-size:18px}.header-brand span{display:none}.header-custom-phrase{flex:1;max-width:none;margin-left:7px;padding-left:9px;font-size:11px;letter-spacing:0}.sidebar{position:fixed;inset:58px auto 0 0;width:min(280px,84vw);height:auto;padding:20px 14px;border-right:1px solid var(--line);border-bottom:0;display:flex;transform:translateX(-102%);box-shadow:12px 0 40px #0004}.app:not(.sidebar-collapsed) .sidebar{transform:translateX(0)}.app.sidebar-collapsed .sidebar{width:min(280px,84vw);padding:20px 14px}.app.sidebar-collapsed .brand{padding:2px 10px 24px;text-align:left}.app.sidebar-collapsed .brand small,.app.sidebar-collapsed .brand .brand-sub,.app.sidebar-collapsed .nav-label{display:block}.app.sidebar-collapsed .brand h2{font-size:25px;margin:8px 0 0}.app.sidebar-collapsed .nav button{justify-content:flex-start;padding:11px 12px;gap:12px;font-size:15px}.app.sidebar-collapsed .nav .ico{font-size:16px;width:18px}.sidebar-backdrop{position:fixed;inset:58px 0 0;background:#0008;z-index:11}.app:not(.sidebar-collapsed) .sidebar-backdrop{display:block}.side-bottom{display:none}.app:not(.sidebar-collapsed) .server-status{display:flex;margin-top:auto;padding:14px 12px 2px}.app.sidebar-collapsed .server-status{display:none}.main,.app.sidebar-collapsed .main{margin:0;padding:23px 15px 45px}.topline{align-items:flex-start;margin-bottom:24px}.page-title{font-size:25px}.actions{flex-wrap:wrap;justify-content:flex-end}.actions .btn{padding:9px 10px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:21px}.stat span{font-size:10px}.searchbar{flex-wrap:wrap}.search{flex-basis:100%}.filter{flex:1}.record{grid-template-columns:1fr auto;gap:7px;padding:14px}.record-date{grid-column:1/-1}.record-content{grid-column:1}.record-actions{grid-column:2;grid-row:2}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.photo-card img,.photo-card video{height:140px}.person-grid,.place-grid{grid-template-columns:1fr}.modal-body{grid-template-columns:1fr;padding:17px}.detail-body{padding:17px}.detail-title{font-size:21px}.field.full{grid-column:auto}.modal-head,.modal-foot{padding:16px 18px}.subtitle{font-size:12px}}
+@media(max-width:650px){.app-header{height:58px;padding:0 14px;gap:11px}.header-brand strong{font-size:18px}.header-brand span{display:none}.header-custom-phrase{flex:1;max-width:none;margin-left:7px;padding-left:9px;font-size:11px;letter-spacing:0}.sidebar{position:fixed;inset:58px auto 0 0;width:min(280px,84vw);height:auto;padding:20px 14px;border-right:1px solid var(--line);border-bottom:0;display:flex;transform:translateX(-102%);box-shadow:12px 0 40px #0004}.app:not(.sidebar-collapsed) .sidebar{transform:translateX(0)}.app.sidebar-collapsed .sidebar{width:min(280px,84vw);padding:20px 14px}.app.sidebar-collapsed .brand{padding:2px 10px 24px;text-align:left}.app.sidebar-collapsed .brand small,.app.sidebar-collapsed .brand .brand-sub,.app.sidebar-collapsed .nav-label{display:block}.app.sidebar-collapsed .brand h2{font-size:25px;margin:8px 0 0}.app.sidebar-collapsed .nav button{justify-content:flex-start;padding:11px 12px;gap:12px;font-size:15px}.app.sidebar-collapsed .nav .ico{font-size:16px;width:18px}.sidebar-backdrop{position:fixed;inset:58px 0 0;background:#0008;z-index:11}.app:not(.sidebar-collapsed) .sidebar-backdrop{display:block}.side-bottom{display:none}.app:not(.sidebar-collapsed) .server-status{display:flex;margin-top:auto;padding:14px 12px 2px}.main,.app.sidebar-collapsed .main{margin:0;padding:23px 15px 45px}.topline{align-items:flex-start;margin-bottom:24px}.page-title{font-size:25px}.actions{flex-wrap:wrap;justify-content:flex-end}.actions .btn{padding:9px 10px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:21px}.stat span{font-size:10px}.searchbar{flex-wrap:wrap}.search{flex-basis:100%}.filter{flex:1}.record{grid-template-columns:1fr auto;gap:7px;padding:14px}.record-date{grid-column:1/-1}.record-content{grid-column:1}.record-actions{grid-column:2;grid-row:2}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.photo-card img,.photo-card video{height:140px}.person-grid,.place-grid{grid-template-columns:1fr}.modal-body{grid-template-columns:1fr;padding:17px}.detail-body{padding:17px}.detail-title{font-size:21px}.field.full{grid-column:auto}.modal-head,.modal-foot{padding:16px 18px}.subtitle{font-size:12px}}
 
 /* 함께한 장소 지도 */
 .places-layout{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr);gap:16px;align-items:start}
@@ -100,39 +100,98 @@
 .calendar-anniversary{padding:10px 14px;border:1px solid #5a4d2e;border-radius:12px;background:#2a2518;color:#e6c27b;font-size:13px;overflow-wrap:anywhere}
 .calendar-anniversary small{color:var(--muted);margin-left:6px}
 @media(max-width:650px){.anniversary-form{grid-template-columns:1fr 1fr}.anniv-row{grid-template-columns:1fr 1fr}}
+@media(min-width:651px){
+  .app.sidebar-collapsed .sidebar{transform:translateX(-110%);visibility:hidden;pointer-events:none}
+  .app.sidebar-collapsed .main{margin-left:0}
+}
+.nav-group summary{cursor:pointer;padding:9px 12px;color:var(--text);white-space:nowrap}
+.nav-group[open] summary{color:#cbb2ff}.nav-group button{padding-left:20px}
+.welcome-modal{background:#24202dda;color:var(--text);backdrop-filter:blur(16px)}
+.welcome-modal::backdrop{background:#100b18a8}
+#questList{display:grid;gap:6px;padding-left:0;margin:8px 0 12px;list-style:none}
+#questList .btn{width:100%;text-align:left}
+.floating-panel{position:fixed;z-index:14;top:86px;right:clamp(16px,2vw,30px);width:280px;max-height:calc(100dvh - 110px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:#24202df2;backdrop-filter:blur(14px);box-shadow:0 10px 30px #100b1866}
+.floating-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.floating-heading h2,.floating-quests h3,.floating-quests h4{font-size:14px;margin:0}
+.floating-profile p,.floating-quests p{margin:4px 0}
+.floating-identity{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.floating-identity #floatingProfileName{min-width:0;overflow-wrap:anywhere}
+.floating-identity .server-status{flex:0 0 auto}
+.floating-actions{justify-content:flex-start;gap:6px;margin-top:8px}
+.floating-actions .btn{padding:6px 8px;font-size:12px;white-space:nowrap}
+.floating-quests{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+@media(min-width:1150px){.app.floating-panel-on .main{max-width:none;margin-right:calc(280px + clamp(16px,2vw,30px));padding-right:clamp(22px,4vw,62px)}}
+@media(max-width:1149px){
+  .floating-panel{top:auto;bottom:14px;right:14px;width:min(280px,calc(100% - 28px));max-height:50dvh}
+  .app.floating-panel-on .main{padding-bottom:170px}
+}
+@media(max-width:650px){.sidebar:not(.hidden){z-index:18}}
+
+#accountStatus{min-height:1.5em}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
-<div id="loginScreen" style="position:fixed;inset:0;z-index:100;background:#17171b;display:none;place-items:center;padding:20px"><form id="loginForm" style="width:min(420px,100%);background:#202026;border:1px solid #353540;border-radius:18px;padding:28px;display:grid;gap:14px"><div style="color:#c2a7ff;font-size:11px;letter-spacing:.15em">PRIVATE ARCHIVE</div><h1 style="margin:0;font-size:34px;letter-spacing:.08em">NFA</h1><div style="color:#777383;font-size:10px;letter-spacing:.2em;margin-top:-10px">Never Fade Away</div><p style="margin:0;color:#a4a1b0">소중한 기억을 오래 간직하는 곳</p><label for="loginUsername">아이디</label><input id="loginUsername" autocomplete="username" maxlength="32" placeholder="기존 운영 계정은 비워 두세요" style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><label for="loginPassword" style="font-size:13px">비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password" required style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><button class="btn primary" type="submit">로그인</button><button id="signupBtn" class="btn" type="button">새 계정 만들기</button><div id="loginError" role="status" style="color:#e99aa5;font-size:12px"></div></form></div>
+<div id="loginScreen" style="position:fixed;inset:0;z-index:100;background:#17171b;display:none;place-items:center;padding:20px"><form id="loginForm" style="width:min(420px,100%);background:#202026;border:1px solid #353540;border-radius:18px;padding:28px;display:grid;gap:14px"><div style="color:#c2a7ff;font-size:11px;letter-spacing:.15em">PRIVATE ARCHIVE</div><h1 style="margin:0;font-size:34px;letter-spacing:.08em">NFA</h1><div style="color:#777383;font-size:10px;letter-spacing:.2em;margin-top:-10px">Never Fade Away</div><p style="margin:0;color:#a4a1b0">소중한 기억을 오래 간직하는 곳</p><label for="loginUsername">아이디</label><input id="loginUsername" autocomplete="username" maxlength="32" placeholder="기존 운영 계정은 비워 두세요" style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><label for="loginPassword" style="font-size:13px">비밀번호</label><input id="loginPassword" type="password" autocomplete="current-password" required style="background:#17171c;border:1px solid #353540;border-radius:9px;padding:12px;color:#efedf4"><button class="btn primary" type="submit">로그인</button><button id="signupBtn" class="btn" type="button">새 계정 만들기</button><button id="findAccount" class="btn" type="button">아이디 · 비밀번호 찾기</button><div class="actions"><a href="/demo" style="color:#c2a7ff">예시 아카이브</a></div><div id="loginError" role="status" style="color:#e99aa5;font-size:12px"></div></form></div>
 <div class="app sidebar-collapsed" id="archiveApp" style="display:none">
 <header class="app-header"><button class="menu-toggle" id="sidebarToggle" type="button" aria-label="사이드바 펼치기" aria-expanded="false" title="사이드바 펼치기">☰</button><div class="header-brand"><strong>NFA</strong><span>Never Fade Away</span></div><div class="header-custom-phrase" id="headerCustomPhrase" aria-live="polite"></div></header>
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" inert>
   <div class="nav-label">ARCHIVE</div>
   <nav class="nav" aria-label="메뉴">
     <button class="active" data-view="all"><span class="ico">◷</span>전체 기록</button>
-    <button data-view="diaries"><span class="ico">✎</span>일기</button>
-    <button data-view="calendar"><span class="ico">▦</span>캘린더</button>
-    <button data-view="photos"><span class="ico">▦</span>미디어</button>
-    <button data-view="items"><span class="ico">♡</span>소유물</button>    
-    <button data-view="person"><span class="ico">♡</span>그 사람에 대해</button>
-    <button data-view="places"><span class="ico">⌖</span>장소와 음식</button>
-    <button data-view="culture"><span class="ico">♪</span>음악과 영화</button>
+    <details class="nav-group"><summary>기록</summary>
+      <button data-view="diaries">일기</button><button data-view="calendar">캘린더</button><button data-view="photos">미디어</button>
+    </details>
+    <details class="nav-group"><summary>함께한 것</summary>
+      <button data-view="places">장소와 음식</button><button data-view="culture">음악과 영화</button>
+    </details>
+    <details class="nav-group"><summary>사람과 물건</summary>
+      <button data-view="person">그 사람에 대해</button><button data-view="items">소유물</button>
+    </details>
     <button data-view="tags"><span class="ico">#</span>태그 모아보기</button>
     <button data-view="updates"><span class="ico">↻</span>업데이트 로그</button>
     <button data-view="settings"><span class="ico">⚙</span>백업과 설정</button>
   </nav>
-  <div class="server-status" id="serverStatus" data-state="checking" role="status" aria-live="polite"><span class="server-status-dot" aria-hidden="true"></span><span id="serverStatusText">서버 연결 확인 중</span></div>
 </aside>
 <main class="main">
-  <div class="topline"><div><div class="eyebrow" id="eyebrow">YOUR PRIVATE ARCHIVE</div><h1 class="page-title" id="pageTitle">전체 기록</h1><div class="subtitle" id="pageSub">함께한 순간과 그 사람에 대해 알게 된 것들을 모아두는 곳.</div></div><div class="actions"><button class="btn" id="quickPhoto">＋ 미디어</button><button class="btn primary" id="addRecord">＋ 기록 추가</button><button class="btn" id="logoutBtn" title="로그아웃">로그아웃</button></div></div>
+  <div class="topline"><div><div class="eyebrow" id="eyebrow">YOUR PRIVATE ARCHIVE</div><h1 class="page-title" id="pageTitle">전체 기록</h1><div class="subtitle" id="pageSub">함께한 순간과 그 사람에 대해 알게 된 것들을 모아두는 곳.</div></div><div class="actions"><button class="btn" id="quickPhoto">＋ 미디어</button><button class="btn primary" id="addRecord">＋ 기록 추가</button><button class="btn hidden" id="reloadSharedRecords" type="button">공유 기록 새로고침</button></div></div>
+  <aside id="accountTools" class="floating-panel hidden" aria-labelledby="floatingPanelTitle">
+    <div class="floating-profile">
+      <div class="floating-heading">
+        <h2 id="floatingPanelTitle">내 정보</h2>
+        <button class="iconbtn" id="hideFloatingPanel" type="button" aria-label="고정 패널 숨기기" title="고정 패널 숨기기">✕</button>
+      </div>
+      <div class="floating-identity">
+        <p class="hint" id="floatingProfileName" hidden></p>
+        <div class="server-status" id="serverStatus" data-state="checking" role="status" aria-live="polite"><span class="server-status-dot" aria-hidden="true"></span><span id="serverStatusText">서버 연결 확인 중</span></div>
+      </div>
+      <p class="hint hidden" id="activeArchiveLabel"></p>
+      <div class="actions floating-actions">
+        <button class="btn" id="progressButton" type="button" aria-controls="questPanel" aria-expanded="true">첫 퀘스트</button>
+        <button class="btn" id="accountButton" type="button">내 정보</button>
+        <button class="btn" id="logoutBtn" type="button" title="로그아웃">로그아웃</button>
+      </div>
+    </div>
+    <section id="questPanel" class="floating-quests" aria-labelledby="questTitle">
+      <h3 id="questTitle">퀘스트</h3>
+      <p class="hint" id="questBalance" role="status">진행 상황을 불러오는 중이에요.</p>
+      <ol id="questList"></ol>
+    </section>
+  </aside>
+  <div id="demoNotice" class="info-card hidden" style="margin-bottom:16px">
+    <strong>예시 아카이브</strong>
+    <p>가상 기록으로 미리 둘러볼 수 있어요. 기록 추가나 수정은 로그인 후 사용할 수 있어요.</p>
+  </div>
   <section id="view-all">
     <div class="stats"><div class="stat"><span>전체 기록</span><strong id="statRecords">0</strong></div><div class="stat"><span>사진 · 동영상</span><strong id="statPhotos">0</strong></div><div class="stat"><span id="relationshipLabel">함께한 날</span><strong id="relationshipDays">—</strong></div></div>
     <div id="upcomingDays" class="upcoming-days hidden" aria-label="다가오는 날"></div>
     <div id="todayMemories" class="info-card today-memories hidden"></div>
-    <div class="searchbar"><input class="search" id="searchAll" placeholder="기억, 장소, 태그를 검색해 보세요…"><select class="filter" id="filterType"><option value="all">모든 종류</option><option value="diary">일기 / 추억</option><option value="photo">사진 · 동영상</option><option value="person">그 사람에 대해</option><option value="place">장소와 음식</option><option value="item">소유물</option><option value="music">음악</option><option value="movie">영화</option></select><input type="date" class="filter" id="filterDate" aria-label="날짜 필터"></div>
+    <div class="searchbar"><input class="search" id="searchAll" placeholder="기억, 장소, 태그를 검색해 보세요…"><select class="filter" id="filterGroup" aria-label="상위 카테고리">
+      <option value="all">모든 분류</option><option value="memory">기록</option>
+      <option value="shared">함께한 것</option><option value="people">사람과 물건</option>
+    </select><select class="filter hidden" id="filterType" aria-label="세부 카테고리"><option value="all">세부 종류 전체</option></select><input type="date" class="filter" id="filterDate" aria-label="날짜 필터"></div>
     <div class="section-head"><h3>기록 타임라인</h3><span id="resultCount">0개의 기록</span></div><div class="record-list" id="timeline"></div>
   </section>
   <section id="view-diaries" class="hidden">
@@ -205,7 +264,11 @@
     <div class="info-card" style="margin-bottom:10px"><div class="meta">2026.10.24 · 기록 관리</div><h4>‘그 사람에 대해’ 보기 개선</h4><p>전체 타임라인과 카테고리별 보기를 추가하고, 카테고리를 직접 관리할 수 있도록 했어요.</p></div>
     <div class="info-card" style="margin-bottom:10px"><div class="meta">2026.10.24 · 백업</div><h4>기록 내보내기 기능 정리</h4><p>JSON 백업과 복원, CSV 내보내기, PDF 기록집 만들기 기능을 백업과 설정 메뉴에서 이용할 수 있어요.</p></div>
   </section>
-  <section id="view-settings" class="hidden"><div class="info-card"><h4>헤더 문구</h4><p>사이트 상단에 나만의 문구를 표시할 수 있어요. 비워 두면 문구가 표시되지 않습니다.</p><div class="field" style="max-width:560px;margin-top:16px"><label for="headerPhrase">내가 정한 문구</label><input id="headerPhrase" type="text" maxlength="120" placeholder="예: 우리가 함께한 순간들을 잊지 않도록"><span class="hint">최대 120자 · 헤더의 NFA 옆에 표시돼요.</span></div><button class="btn primary" id="saveSettings" style="margin-top:14px">설정 저장</button></div><div class="info-card" style="margin-top:12px"><h4>우리의 시작</h4><p>연애를 시작한 날짜를 등록해 두면 메인 화면에서 함께한 날을 확인할 수 있어요.</p><div class="field" style="max-width:360px;margin-top:16px"><label for="relationshipStart">연애 시작일</label><input id="relationshipStart" type="date"><span class="hint">날짜는 언제든 수정할 수 있어요.</span></div></div><div class="info-card" style="margin-top:12px"><h4>기념일</h4><p>생일이나 여행처럼 기억하고 싶은 날을 등록해 두면 전체 기록 화면에서 D-day로 알려주고 캘린더에도 표시해요. 100일 단위와 주년은 연애 시작일로 자동 계산되니 따로 등록하지 않아도 돼요.</p><div class="anniversary-form"><div class="field"><label for="anniversaryName">이름</label><input id="anniversaryName" maxlength="50" placeholder="예: 첫 여행"></div><div class="field"><label for="anniversaryDate">날짜</label><input id="anniversaryDate" type="date"></div><div class="field"><label class="check-row" for="anniversaryRepeat"><input type="checkbox" id="anniversaryRepeat" checked> 매년 반복</label></div><button class="btn primary" id="addAnniversaryBtn" type="button">추가</button></div><span class="hint">음력은 지원하지 않아요. 양력 날짜로 등록해 주세요.</span><div id="anniversaryList" class="category-manager-list"></div></div><div class="info-card" style="margin-top:12px"><h4>기록 내보내기와 보관</h4><p>JSON은 기록을 복원하기 위한 백업이고, CSV는 표 형태로 정리할 때 유용해요. PDF는 읽고 간직하기 위한 기록집으로 저장할 수 있어요.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn primary" id="exportPdf">PDF 기록집 만들기</button><button class="btn" id="exportBtn">JSON 백업 내보내기</button><button class="btn" id="importBtn">백업 복원</button><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="exportHtml">기록 목록 CSV 저장</button></div><p class="hint" style="margin-top:12px">PDF 버튼을 누른 뒤 인쇄 창에서 ‘PDF로 저장’을 선택해 주세요.</p></div><div class="info-card" style="margin-top:12px"><h4>개인정보와 사진</h4><p>기록과 사진은 비공개 서버에 저장돼요. 소중한 기록은 정기적으로 JSON 백업과 서버 백업을 함께 보관해 주세요.</p></div><div class="info-card" style="margin-top:12px"><h4>모든 기록 삭제</h4><p>삭제한 기록은 복구할 수 없어요. 먼저 백업 파일을 내려받는 것을 추천해요.</p><button class="btn danger" id="clearAll" style="margin-top:12px">전체 기록 삭제</button></div></section>
+  <section id="view-settings" class="hidden"><div class="info-card" style="margin-bottom:12px">
+    <h4>오른쪽 고정 패널</h4>
+    <p>내 정보와 퀘스트 패널을 숨겨도 여기에서 언제든 다시 켤 수 있어요.</p>
+    <button class="btn" type="button" id="toggleFloatingPanel" aria-controls="accountTools">고정 패널 숨기기</button>
+  </div><div class="info-card"><h4>헤더 문구</h4><p>사이트 상단에 나만의 문구를 표시할 수 있어요. 비워 두면 문구가 표시되지 않습니다.</p><div class="field" style="max-width:560px;margin-top:16px"><label for="headerPhrase">내가 정한 문구</label><input id="headerPhrase" type="text" maxlength="120" placeholder="예: 우리가 함께한 순간들을 잊지 않도록"><span class="hint">최대 120자 · 헤더의 NFA 옆에 표시돼요.</span></div><button class="btn primary" id="saveSettings" style="margin-top:14px">설정 저장</button></div><div class="info-card" style="margin-top:12px"><h4>우리의 시작</h4><p>연애를 시작한 날짜를 등록해 두면 메인 화면에서 함께한 날을 확인할 수 있어요.</p><div class="field" style="max-width:360px;margin-top:16px"><label for="relationshipStart">연애 시작일</label><input id="relationshipStart" type="date"><span class="hint">날짜는 언제든 수정할 수 있어요.</span></div></div><div class="info-card" style="margin-top:12px"><h4>기념일</h4><p>생일이나 여행처럼 기억하고 싶은 날을 등록해 두면 전체 기록 화면에서 D-day로 알려주고 캘린더에도 표시해요. 100일 단위와 주년은 연애 시작일로 자동 계산되니 따로 등록하지 않아도 돼요.</p><div class="anniversary-form"><div class="field"><label for="anniversaryName">이름</label><input id="anniversaryName" maxlength="50" placeholder="예: 첫 여행"></div><div class="field"><label for="anniversaryDate">날짜</label><input id="anniversaryDate" type="date"></div><div class="field"><label class="check-row" for="anniversaryRepeat"><input type="checkbox" id="anniversaryRepeat" checked> 매년 반복</label></div><button class="btn primary" id="addAnniversaryBtn" type="button">추가</button></div><span class="hint">음력은 지원하지 않아요. 양력 날짜로 등록해 주세요.</span><div id="anniversaryList" class="category-manager-list"></div></div><div class="info-card" style="margin-top:12px"><h4>기록 내보내기와 보관</h4><p>JSON은 기록을 복원하기 위한 백업이고, CSV는 표 형태로 정리할 때 유용해요. PDF는 읽고 간직하기 위한 기록집으로 저장할 수 있어요.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn primary" id="exportPdf">PDF 기록집 만들기</button><button class="btn" id="exportBtn">JSON 백업 내보내기</button><button class="btn" id="importBtn">백업 복원</button><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="exportHtml">기록 목록 CSV 저장</button></div><p class="hint" style="margin-top:12px">PDF 버튼을 누른 뒤 인쇄 창에서 ‘PDF로 저장’을 선택해 주세요.</p></div><div class="info-card" style="margin-top:12px"><h4>개인정보와 사진</h4><p>기록과 사진은 비공개 서버에 저장돼요. 소중한 기록은 정기적으로 JSON 백업과 서버 백업을 함께 보관해 주세요.</p></div><div class="info-card" style="margin-top:12px"><h4>모든 기록 삭제</h4><p>삭제한 기록은 복구할 수 없어요. 먼저 백업 파일을 내려받는 것을 추천해요.</p><button class="btn danger" id="clearAll" style="margin-top:12px">전체 기록 삭제</button></div></section>
   <div class="footer-note">PRIVATE BY DESIGN · 기록은 소중하니까, 가끔 백업해 주세요.</div>
 </main></div>
 <dialog id="diarySplitDialog" class="modal" aria-labelledby="diarySplitTitle">
@@ -225,6 +288,39 @@
       <button class="btn primary hidden" type="button" id="saveDiaryDrafts">선택한 기록 등록</button>
     </div>
   </div>
+</dialog>
+
+<dialog id="recoveryDialog" class="modal welcome-modal" aria-labelledby="recoveryTitle">
+<div class="modal-head"><h3 id="recoveryTitle">계정 찾기</h3><button id="closeRecovery" class="iconbtn" type="button" aria-label="닫기">✕</button></div>
+<div class="modal-body"><div class="field full"><p id="recoveryInstructions">인증해 둔 이메일로 계정 찾기 링크를 보내드려요.</p>
+<form id="recoveryRequestForm" class="field"><label for="recoveryEmail">이메일</label><input id="recoveryEmail" type="email" required><button class="btn primary" type="submit">계정 찾기 메일 받기</button></form>
+<form id="recoveryResetForm" class="field hidden"><label for="recoveryPassword">새 비밀번호</label><input id="recoveryPassword" type="password" minlength="8" required><button class="btn primary" type="submit">비밀번호 변경</button></form>
+<p id="recoveryMessage" role="status"></p></div></div></dialog>
+<dialog id="accountDialog" class="modal welcome-modal" aria-labelledby="accountTitle">
+  <div class="modal-head"><h3 id="accountTitle">내 정보</h3><button id="closeAccount" class="iconbtn" aria-label="닫기" type="button">✕</button></div>
+  <div class="modal-body"><div class="field full">
+    <label for="archivePicker">열려 있는 아카이브</label><select id="archivePicker"></select>
+    <form class="field" id="invitePartnerForm"><label for="invitePartnerName">초대할 상대 아이디</label>
+      <input id="invitePartnerName" maxlength="32" required><button class="btn" type="submit">초대 보내기</button>
+    </form><div class="field" id="incomingInvitations"></div>
+    <div class="field"><h4>받은 배지</h4><p class="hint" id="earnedBadges">아직 받은 배지가 없어요.</p></div>
+    <form class="field" id="recoveryEmailForm"><h4>계정 찾기 이메일</h4><p>인증한 이메일로 아이디를 확인하고 비밀번호를 재설정할 수 있어요.</p><label for="profileRecoveryEmail">이메일</label><input id="profileRecoveryEmail" type="email" required><label for="recoveryCurrentPassword">현재 비밀번호</label><input id="recoveryCurrentPassword" type="password" autocomplete="current-password" required><button class="btn" type="submit">인증 메일 받기</button></form>
+<form class="field" id="profileForm"><h4>프로필 수정</h4><p>아이디 <strong id="profileUsername"></strong></p>
+      <label for="profileDisplayName">표시 이름</label><input id="profileDisplayName" maxlength="60">
+      <label for="profilePassword">현재 비밀번호</label><input id="profilePassword" type="password" autocomplete="current-password" required>
+      <label for="profileNewPassword">새 비밀번호 (선택)</label><input id="profileNewPassword" type="password" autocomplete="new-password" minlength="8">
+      <button class="btn" type="submit">내 정보 저장</button>
+    </form>
+    <p id="accountStatus" role="status"></p><button id="showWithdraw" type="button" class="btn danger">탈퇴 안내</button>
+    <div class="field hidden" id="withdrawSection"><h4>개인 데이터 먼저 내보내기</h4>
+      <p>개인 기록, 설정과 업로드한 미디어를 ZIP으로 받을 수 있어요.</p>
+      <p><a href="/api/me/export" download>내 데이터 내보내기</a></p>
+      <p>탈퇴 신청 후 30일 안에 로그인하면 취소됩니다. 그 이후에는 계정과 개인 공간이 영구 삭제됩니다. 공유 공간은 상대에게 남아요.</p>
+      <form class="field" id="withdrawForm"><label for="withdrawPassword">현재 비밀번호</label>
+        <input id="withdrawPassword" type="password" autocomplete="current-password" required><button class="btn danger" type="submit">탈퇴 신청</button>
+      </form>
+    </div>
+  </div></div>
 </dialog>
 
 <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -288,6 +384,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const API='/api';
+const DEMO_MODE=location.pathname==='/demo';
 const TYPE_LABELS={
   diary:'일기 / 추억',
   photo:'사진 · 동영상',
@@ -407,7 +504,30 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
 let saveQueue=Promise.resolve();let recordsLoaded=false;
 function ensureLoaded(){if(recordsLoaded)return true;toast('기록을 아직 불러오지 못해 저장하지 않았어요. 새로고침 후 다시 시도해 주세요.');return false}
-async function api(path, options={}){const res=await fetch(API+path,{credentials:'same-origin',...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),'X-NFA-Archive':String(activeArchiveId),...(options.headers||{})}});if(res.status===401){showLogin();throw new Error('로그인이 필요해요.')}if(!res.ok){let msg='요청을 처리하지 못했어요.';try{const d=(await res.json()).detail;if(typeof d==='string'&&d)msg=d;else if(Array.isArray(d)&&d.length)msg='입력값을 확인해 주세요.'}catch{}throw new Error(msg)}if(res.status===204)return null;return res.json()}
+async function api(path, options={}) {
+  const method=options.method||'GET';
+  if(DEMO_MODE)return demoResponse(path,method);
+  const archive=activeArchiveId;
+  if(archive<0&&path==='/records'&&method==='PUT'){
+    options={...options,body:JSON.stringify({...JSON.parse(options.body),revision:archiveRevision})};
+  }
+  const res=await fetch(API+path,{credentials:'same-origin',...options,headers:{
+    ...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),
+    'X-NFA-Archive':String(archive),...(options.headers||{})
+  }});
+  if(res.status===401 && path!=='/login'){showLogin();throw new Error('로그인이 필요해요.')}
+  if(!res.ok){
+    let message='요청을 처리하지 못했어요.';
+    try{const detail=(await res.json()).detail;if(typeof detail==='string'&&detail)message=detail;
+      else if(Array.isArray(detail)&&detail.length)message='입력값을 확인해 주세요.'}catch{}
+    if(archive<0&&path==='/records'&&method==='PUT'&&res.status===409)recordsLoaded=false;
+    throw new Error(message);
+  }
+  const data=res.status===204?null:await res.json();
+  if(path==='/records'&&archive===activeArchiveId)archiveRevision=data?.revision??null;
+  if(method!=='GET'&&/^\/(records|anniversaries|settings)(\/|$)/.test(path))scheduleProgress();
+  return data;
+}
 function persist(){if(!ensureLoaded())return saveQueue;saveQueue=saveQueue.then(()=>api('/records',{method:'PUT',body:JSON.stringify({records})})).catch(e=>{console.error(e);toast(e.message||'서버 저장에 실패했어요.')});return saveQueue;}
 const diaryTypes = {
   diary:'일기 / 추억', item:'소유물', person:'그 사람에 대해',
@@ -421,7 +541,8 @@ diarySplitButton.textContent = '일기 나누기';
 $('#addRecord').before(diarySplitButton);
 
 let activeArchiveId = 0;
-const diaryBufferKey = () => activeArchiveId ? 'nfa-diary-buffer:' + activeArchiveId : 'nfa-diary-buffer';
+const diaryBufferKey = () => activeArchiveId < 0 ? 'nfa-diary-buffer:' + accountId + ':' + activeArchiveId
+  : activeArchiveId ? 'nfa-diary-buffer:' + activeArchiveId : 'nfa-diary-buffer';
 const diaryText = $('#diarySplitText');
 let diaryBuffer = {date:localDate(), text:''};
 let diaryMidnightTimer;
@@ -457,10 +578,12 @@ function scheduleDiaryMidnight() {
   }, Math.max(1, tomorrow.getTime() - Date.now()));
 }
 
-syncDiaryBuffer();
-scheduleDiaryMidnight();
+if (!DEMO_MODE) {
+  syncDiaryBuffer();
+  scheduleDiaryMidnight();
+}
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
+  if (!DEMO_MODE && !document.hidden) {
     if (diarySplitDialog.open) syncDiaryBuffer();
     scheduleDiaryMidnight();
   }
@@ -628,12 +751,17 @@ $('#saveDiaryDrafts').addEventListener('click', async () => {
 
 function showLogin(){ if(diarySplitDialog.open)diarySplitDialog.close();resetDiaryDrafts();diaryText.value='';recordsLoaded=false;$('#loginScreen').style.display='grid';$('#archiveApp').style.display='none'; }
 function useArchive(archiveId){ activeArchiveId=archiveId||0;diaryBuffer={date:localDate(),text:''};diaryText.value='';resetDiaryDrafts(); }
-function showApp(){ $('#loginScreen').style.display='none';$('#archiveApp').style.display='block';startServerStatusChecks(); }
+function showApp(){
+  $('#loginScreen').style.display='none';
+  $('#archiveApp').style.display='block';
+  if (DEMO_MODE) setServerStatus('online','읽기 전용 데모');
+  else startServerStatusChecks();
+}
 let serverStatusTimer=null;
 function setServerStatus(state,label){const el=$('#serverStatus');if(!el)return;el.dataset.state=state;$('#serverStatusText').textContent=label}
 async function checkServerStatus(){try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),4500);try{const res=await fetch(API+'/health',{credentials:'same-origin',cache:'no-store',signal:controller.signal});if(!res.ok)throw new Error('health check failed');const data=await res.json();if(data.status!=='ok')throw new Error('server not ready');setServerStatus('online','서버 연결됨')}finally{clearTimeout(timeout)}}catch(e){setServerStatus('offline','서버 연결 끊김')}}
 function startServerStatusChecks(){if(serverStatusTimer)clearInterval(serverStatusTimer);setServerStatus('checking','서버 연결 확인 중');checkServerStatus();serverStatusTimer=setInterval(checkServerStatus,15000)}
-$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='';try{const session=await api('/login',{method:'POST',body:JSON.stringify({username:$('#loginUsername').value,password:$('#loginPassword').value})});useArchive(session.archiveId);$('#loginPassword').value='';showApp();await initArchive()}catch(err){$('#loginError').textContent=err.message==='요청을 처리하지 못했어요.'?'비밀번호가 올바르지 않아요.':err.message}});
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();$('#loginError').textContent='';try{const session=await api('/login',{method:'POST',body:JSON.stringify({username:$('#loginUsername').value,password:$('#loginPassword').value})});setAccount(session.archiveId);useArchive(session.archiveId);$('#loginPassword').value='';showApp();await initArchive();if(session.withdrawalCanceled)toast('탈퇴 신청을 취소했어요.')}catch(err){$('#loginError').textContent=err.message==='요청을 처리하지 못했어요.'?'비밀번호가 올바르지 않아요.':err.message}});
 $('#signupBtn').addEventListener('click', async () => {
   const username = $('#loginUsername').value.trim();
   const password = $('#loginPassword').value;
@@ -737,7 +865,7 @@ function updateFormFields(){
   $('#body').placeholder=t==='music'?'누구의 노래인지, 어디서 같이 들었고 어떤 느낌이었는지 적어 주세요.':t==='movie'?'어디서 봤는지, 좋았던 장면이나 나눈 이야기를 적어 주세요.':isItem?'누구와 어떤 추억이 담긴 물건인가요?':isPerson?'어떤 대화나 상황에서 알게 되었나요? (선택)':t==='place'?(wish?'왜 가고 싶은지, 가면 무엇을 하고 싶은지 적어주세요.':'무엇을 먹었고 어떤 분위기였나요?'):'사진에 얽힌 이야기를 적어주세요.';
 }
 function searchText(r){return [r.title,r.body,r.place,r.category,r.certainty,...tagsOf(r)].join(' ').toLowerCase()}
-function filteredRecords(){const q=($('#searchAll')?.value||'').trim().toLowerCase(),t=$('#filterType')?.value||'all',d=$('#filterDate')?.value||'';return [...records].filter(r=>(!q||searchText(r).includes(q))&&(t==='all'||r.type===t)&&(!d||r.date===d)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0))}
+function filteredRecords(){const group=groups[$('#filterGroup').value];const q=($('#searchAll')?.value||'').trim().toLowerCase(),t=$('#filterType')?.value||'all',d=$('#filterDate')?.value||'';return [...records].filter(r=>(!q||searchText(r).includes(q))&&(t==='all'||r.type===t)&&(!group||group.some(([kind])=>kind===r.type))&&(!d||r.date===d)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updatedAt||0)-(a.updatedAt||0))}
 function tagHtml(r){return tagsOf(r).map(t=>`<button class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}
 function recordHtml(r){return `<article class="record" data-detail="${esc(r.id)}"><div class="record-date"><a class="date-link" data-date="${esc(r.date)}">${esc(r.date||'날짜 없음')}</a></div><div class="record-content"><div class="type">${esc(TYPE_LABELS[r.type]||'기록')}${r.category?' · '+esc(r.category):''}</div><h4>${esc(r.title)}</h4><p>${esc(r.body|| (r.type==='photo'?'사진이나 동영상을 기록했어요.':''))}${r.place?'\n⌖ '+esc(r.place):''}</p><div class="tags">${tagHtml(r)}</div></div><div class="record-actions"><button class="iconbtn" data-edit="${esc(r.id)}" aria-label="수정">✎</button><button class="iconbtn" data-delete="${esc(r.id)}" aria-label="삭제">×</button></div></article>`}
 function emptyHtml(title,sub){return `<div class="empty"><strong>${title}</strong>${sub}</div>`}
@@ -1393,11 +1521,11 @@ function renderDiaryView() {
 }
 const views={diaries:['일기','그날의 이야기를 모아 봐요.'],all:['전체 기록','함께한 순간과 그 사람에 대해 알게 된 것들을 모아두는 곳.'],calendar:['캘린더','날짜별로 기록을 모아보고, 그날의 기억을 다시 꺼내봐요.'],photos:['미디어','사진과 동영상을 모아보고, 각 미디어에 담긴 이야기를 확인해요.'],items:['소유물','편지와 선물, 커플템처럼 추억이 담긴 물건을 이미지로 모아봐요.'],person:['그 사람에 대해','좋아하는 것, 싫어하는 것 등 알아가는 과정을 기록해보세요.'],places:['장소와 음식','함께한 장소와 먹었던 음식, 다시 가고 싶은 곳.'],culture:['음악과 영화','함께 들은 노래와 같이 본 영화를 날짜와 메모로 남겨요.'],tags:['태그 모아보기','하나의 태그로 여러 날의 기억을 한 번에 찾아봐요.'],updates:['업데이트 로그','사이트에 추가되거나 개선된 기능을 확인해요.'],settings:['백업과 설정','소중한 기록을 내보내고 안전하게 보관해요.']};
 function applyHeaderPhrase(){const phrase=(archiveSettings.headerPhrase||'').trim();$('#headerCustomPhrase').textContent=phrase;$('#headerPhrase').value=archiveSettings.headerPhrase||''}
-function setSidebarCollapsed(collapsed){const app=$('#archiveApp');app.classList.toggle('sidebar-collapsed',collapsed);const toggle=$('#sidebarToggle');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'사이드바 펼치기':'사이드바 접기');toggle.title=collapsed?'사이드바 펼치기':'사이드바 접기';toggle.textContent=collapsed?'☰':'×'}
+function setSidebarCollapsed(collapsed){const app=$('#archiveApp');app.classList.toggle('sidebar-collapsed',collapsed);$('#sidebar').inert=collapsed;const toggle=$('#sidebarToggle');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'사이드바 펼치기':'사이드바 접기');toggle.title=collapsed?'사이드바 펼치기':'사이드바 접기';toggle.textContent=collapsed?'☰':'×'}
 $('#sidebarToggle').addEventListener('click',()=>setSidebarCollapsed(!$('#archiveApp').classList.contains('sidebar-collapsed')));$('#sidebarBackdrop').addEventListener('click',()=>setSidebarCollapsed(true));
-function switchView(v){if(v==='calendar')renderCalendar();if(window.matchMedia('(max-width: 650px)').matches)setSidebarCollapsed(true);activeView=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));Object.keys(views).forEach(k=>$('#view-'+k).classList.toggle('hidden',k!==v));$('#pageTitle').textContent=views[v][0];$('#pageSub').textContent=views[v][1];$('#eyebrow').textContent=v==='settings'?'DATA & PRIVACY':'YOUR PRIVATE ARCHIVE';$('#addRecord').textContent=v==='diaries'?'＋ 일기 추가':v==='photos'?'＋ 미디어 추가':v==='items'?'＋ 소유물 추가':v==='person'?'＋ 정보 추가':v==='places'?'＋ 장소 추가':v==='culture'?'＋ 음악 · 영화 추가':'＋ 기록 추가';if(v==='person')renderPersonView();if(v==='settings')renderAnniversaryList();if(v==='places')setTimeout(()=>{renderPlacesMap();if(placeMapInstance)placeMapInstance.invalidateSize()},150);}
+function switchView(v){if(v==='calendar')renderCalendar();if(window.matchMedia('(max-width: 650px)').matches)setSidebarCollapsed(true);activeView=v;const menu=$('.nav button[data-view="'+v+'"]')?.closest('details');if(menu)menu.open=true;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));Object.keys(views).forEach(k=>$('#view-'+k).classList.toggle('hidden',k!==v));$('#pageTitle').textContent=views[v][0];$('#pageSub').textContent=views[v][1];$('#eyebrow').textContent=v==='settings'?'DATA & PRIVACY':'YOUR PRIVATE ARCHIVE';$('#addRecord').textContent=v==='diaries'?'＋ 일기 추가':v==='photos'?'＋ 미디어 추가':v==='items'?'＋ 소유물 추가':v==='person'?'＋ 정보 추가':v==='places'?'＋ 장소 추가':v==='culture'?'＋ 음악 · 영화 추가':'＋ 기록 추가';if(v==='person')renderPersonView();if(v==='settings')renderAnniversaryList();if(v==='places')setTimeout(()=>{renderPlacesMap();if(placeMapInstance)placeMapInstance.invalidateSize()},150);}
 async function uploadPhoto(file){if(!file)return null;const isVideo=file.type.startsWith('video/');if(!file.type.startsWith('image/')&&!isVideo)throw new Error('이미지 또는 동영상 파일만 올릴 수 있어요.');const limit=isVideo?200*1024*1024:15*1024*1024;if(file.size>limit)throw new Error(isVideo?'동영상은 200MB 이하로 올려주세요.':'사진은 15MB 이하로 올려주세요.');const fd=new FormData();fd.append('file',file);const out=await api('/photos',{method:'POST',body:fd});return {url:out.url,mediaType:isVideo?'video':'image'}}
-$('#recordForm').addEventListener('submit',async e=>{e.preventDefault();if(!ensureLoaded())return;const t=$('#type').value;const files=[...$('#photoFile').files];const title=$('#title').value.trim();if(!title){toast('제목을 적어주세요.');return}const old=records.find(x=>x.id===editingId);const latText=$('#placeLat').value.trim();const lngText=$('#placeLng').value.trim();if(t==='place'&&(!!latText!==!!lngText)){toast('위도와 경도를 모두 입력하거나 둘 다 비워 주세요.');return}if(t==='place'&&latText&&(!Number.isFinite(Number(latText))||!Number.isFinite(Number(lngText))||Number(latText)<-90||Number(latText)>90||Number(lngText)<-180||Number(lngText)>180)){toast('위도 또는 경도 범위를 확인해 주세요.');return}const existingImages=mediaItems(old||{});if((t==='photo'||t==='item')&&!existingImages.length&&!files.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let images=existingImages.map(m=>({url:m.url,mediaType:m.mediaType||'image'}));try{for(let i=0;i<files.length;i++){toast(files.length>1?`미디어 업로드 중… (${i+1}/${files.length})`:'미디어 업로드 중…');images.push(await uploadPhoto(files[i]));}}catch(err){toast(err.message);return}const primary=images[0]||null;const r={id:editingId||crypto.randomUUID?.()||String(Date.now()),type:t,date:t==='person'?(old?.date||localDate()):$('#date').value,title,body:$('#body').value.trim(),category:t==='diary'?(old?.type==='diary'&&old.category||'일기'):t==='place'?(old?(old.category||''):$('#category').value):CULTURE_TYPES.includes(t)?'':$('#category').value,itemKind:t==='item'?$('#itemKind').value:(old?.itemKind||''),giver:t==='item'?$('#giver').value.trim():(old?.giver||''),certainty:$('#certainty').value,tags:t==='person'?(old?.tags||[]):normalizedTags($('#tags').value),place:t==='person'?(old?.place||''):$('#place').value.trim(),placeKind:t==='place'?($('#placeKind').checked?'home':$('#placeWish').checked?'wish':'visit'):(old?.placeKind||'visit'),placeCategoryId:placeCategoryIdToSave(t,old),address:t==='place'?$('#address').value.trim():(old?.address||''),latitude:t==='place'?(latText?Number(latText):null):(old?.latitude??null),longitude:t==='place'?(lngText?Number(lngText):null):(old?.longitude??null),images,image:primary?.url||null,mediaType:primary?.mediaType||null,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};if(t==='person')lastPersonCategory=r.category;if(!r.title){toast('제목을 적어주세요.');return}if((t==='photo'||t==='item')&&!r.images.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let demotedHome=false;if(t==='place'&&r.placeKind==='home'){const now=Date.now();records=records.map(x=>x.type==='place'&&x.placeKind==='home'&&x.id!==r.id?(demotedHome=true,{...x,placeKind:'visit',updatedAt:now}):x)}let relinked=0;if(old&&old.type==='place'&&t==='place'){const out=relinkPlaceTitle(records,old,r,Date.now());records=out.list;relinked=out.count}if(old)records=records.map(x=>x.id===old.id?r:x);else records.push(r);if(t==='place')pendingPlaceCoords=null;const placeMoved=t==='place'&&(!old||old.type!=='place'||(old.latitude??null)!==r.latitude||(old.longitude??null)!==r.longitude||old.placeKind!==r.placeKind||(old.placeCategoryId??null)!==(r.placeCategoryId??null));closeModal();closeDetailModal();render();if(placeMoved)focusSavedPlace(r.id);await persist();toast((demotedHome?`우리 집을 ${r.title}${josaRo(r.title)} 바꿨어요.`:(old?'기록을 수정했어요.':'기록을 저장했어요.'))+(relinked?` 연결된 기록 ${relinked}개도 함께 바꿨어요.`:''));});
+$('#recordForm').addEventListener('submit',async e=>{if(archiveWriteBusy){e.preventDefault();return}archiveWriteBusy=true;try{e.preventDefault();if(!ensureLoaded())return;const t=$('#type').value;const files=[...$('#photoFile').files];const title=$('#title').value.trim();if(!title){toast('제목을 적어주세요.');return}const old=records.find(x=>x.id===editingId);const latText=$('#placeLat').value.trim();const lngText=$('#placeLng').value.trim();if(t==='place'&&(!!latText!==!!lngText)){toast('위도와 경도를 모두 입력하거나 둘 다 비워 주세요.');return}if(t==='place'&&latText&&(!Number.isFinite(Number(latText))||!Number.isFinite(Number(lngText))||Number(latText)<-90||Number(latText)>90||Number(lngText)<-180||Number(lngText)>180)){toast('위도 또는 경도 범위를 확인해 주세요.');return}const existingImages=mediaItems(old||{});if((t==='photo'||t==='item')&&!existingImages.length&&!files.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let images=existingImages.map(m=>({url:m.url,mediaType:m.mediaType||'image'}));try{for(let i=0;i<files.length;i++){toast(files.length>1?`미디어 업로드 중… (${i+1}/${files.length})`:'미디어 업로드 중…');images.push(await uploadPhoto(files[i]));}}catch(err){toast(err.message);return}const primary=images[0]||null;const r={id:editingId||crypto.randomUUID?.()||String(Date.now()),type:t,date:t==='person'?(old?.date||localDate()):$('#date').value,title,body:$('#body').value.trim(),category:t==='diary'?(old?.type==='diary'&&old.category||'일기'):t==='place'?(old?(old.category||''):$('#category').value):CULTURE_TYPES.includes(t)?'':$('#category').value,itemKind:t==='item'?$('#itemKind').value:(old?.itemKind||''),giver:t==='item'?$('#giver').value.trim():(old?.giver||''),certainty:$('#certainty').value,tags:t==='person'?(old?.tags||[]):normalizedTags($('#tags').value),place:t==='person'?(old?.place||''):$('#place').value.trim(),placeKind:t==='place'?($('#placeKind').checked?'home':$('#placeWish').checked?'wish':'visit'):(old?.placeKind||'visit'),placeCategoryId:placeCategoryIdToSave(t,old),address:t==='place'?$('#address').value.trim():(old?.address||''),latitude:t==='place'?(latText?Number(latText):null):(old?.latitude??null),longitude:t==='place'?(lngText?Number(lngText):null):(old?.longitude??null),images,image:primary?.url||null,mediaType:primary?.mediaType||null,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};if(t==='person')lastPersonCategory=r.category;if(!r.title){toast('제목을 적어주세요.');return}if((t==='photo'||t==='item')&&!r.images.length){toast('사진 또는 동영상 파일을 선택해 주세요.');return}let demotedHome=false;if(t==='place'&&r.placeKind==='home'){const now=Date.now();records=records.map(x=>x.type==='place'&&x.placeKind==='home'&&x.id!==r.id?(demotedHome=true,{...x,placeKind:'visit',updatedAt:now}):x)}let relinked=0;if(old&&old.type==='place'&&t==='place'){const out=relinkPlaceTitle(records,old,r,Date.now());records=out.list;relinked=out.count}if(old)records=records.map(x=>x.id===old.id?r:x);else records.push(r);if(t==='place')pendingPlaceCoords=null;const placeMoved=t==='place'&&(!old||old.type!=='place'||(old.latitude??null)!==r.latitude||(old.longitude??null)!==r.longitude||old.placeKind!==r.placeKind||(old.placeCategoryId??null)!==(r.placeCategoryId??null));closeModal();closeDetailModal();render();if(placeMoved)focusSavedPlace(r.id);await persist();toast((demotedHome?`우리 집을 ${r.title}${josaRo(r.title)} 바꿨어요.`:(old?'기록을 수정했어요.':'기록을 저장했어요.'))+(relinked?` 연결된 기록 ${relinked}개도 함께 바꿨어요.`:''));}finally{archiveWriteBusy=false}});
 async function deleteRecord(id){if(!ensureLoaded())return;const r=records.find(x=>x.id===id);if(!r||!confirm(`“${r.title}” 기록을 삭제할까요?`))return;records=records.filter(x=>x.id!==id);render();await persist();toast('기록을 삭제했어요.')}
 document.addEventListener('click',e=>{
   const nav=e.target.closest('[data-view]');if(nav){switchView(nav.dataset.view);return}
@@ -1418,20 +1546,368 @@ $('#closeCategoryManager').addEventListener('click',()=>$('#categoryManager').cl
 $('#addCategoryBtn').addEventListener('click',async()=>{const input=$('#newCategoryName');const name=input.value.trim();if(!name){toast('카테고리 이름을 입력해 주세요.');return}try{await api('/categories',{method:'POST',body:JSON.stringify({name})});input.value='';await loadCategories();render();toast('카테고리를 추가했어요.')}catch(e){toast(e.message)}});
 document.addEventListener('click',async e=>{const save=e.target.closest('[data-category-save]');if(save){const id=Number(save.dataset.categorySave);const row=save.closest('[data-category-row]');const name=row.querySelector('input').value.trim();if(!name){toast('카테고리 이름을 입력해 주세요.');return}try{await api('/categories/'+id,{method:'PUT',body:JSON.stringify({name})});await loadCategories();await initRecordsOnly();toast('카테고리 이름을 바꿨어요.')}catch(err){toast(err.message)}return}const del=e.target.closest('[data-category-delete]');if(del){const id=Number(del.dataset.categoryDelete);if(!confirm('이 카테고리를 삭제할까요? 사용 중인 기록이 있으면 삭제되지 않아요.'))return;try{await api('/categories/'+id,{method:'DELETE'});await loadCategories();toast('카테고리를 삭제했어요.')}catch(err){toast(err.message)}return}});
 async function initRecordsOnly(){const data=await api('/records');records=Array.isArray(data.records)?data.records:[];recordsLoaded=true;render()}
-$('#logoutBtn').addEventListener('click',async()=>{try{await api('/logout',{method:'POST',body:JSON.stringify({})})}finally{records=[];if(serverStatusTimer){clearInterval(serverStatusTimer);serverStatusTimer=null}showLogin()}});
+$('#logoutBtn').addEventListener('click',async()=>{if(archiveWriteBusy){toast('저장이 끝난 뒤 로그아웃해 주세요.');return}try{await api('/logout',{method:'POST',body:JSON.stringify({})})}finally{records=[];setAccount(0);if(serverStatusTimer){clearInterval(serverStatusTimer);serverStatusTimer=null}showLogin()}});
 $('#addRecord').addEventListener('click',()=>openModal(activeView==='photos'?'photo':activeView==='items'?'item':activeView==='person'?'person':activeView==='places'?'place':activeView==='culture'?($('#cultureTypeFilter').value==='movie'?'movie':'music'):'diary'));$('#quickPhoto').addEventListener('click',()=>openModal('photo'));$('#type').addEventListener('change',updateFormFields);$('#closeModal').addEventListener('click',closeModal);$('#cancelModal').addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeModal()});$('#closeDetail').addEventListener('click',closeDetailModal);$('#detailCloseBtn').addEventListener('click',closeDetailModal);$('#detailBackdrop').addEventListener('click',e=>{if(e.target===$('#detailBackdrop'))closeDetailModal()});['searchAll','filterType','filterDate','searchPhotos','photoDate','searchItems'].forEach(id=>$('#'+id).addEventListener('input',render));
 $("#itemCategoryFilter").addEventListener("change",renderItemsView);
 $('#searchCulture').addEventListener('input',renderCultureView);$('#cultureTypeFilter').addEventListener('change',renderCultureView);
 function download(name,content,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('#exportBtn').addEventListener('click',()=>download(`nfa-archive-${localDate()}.json`,JSON.stringify({schemaVersion:5,exportedAt:new Date().toISOString(),settings:archiveSettings,categories:categories.map(c=>({name:c.name,isDefault:!!c.isDefault})),placeCategories:placeCategories.map(c=>({id:c.id,name:c.name,color:c.color,sortOrder:c.sortOrder})),anniversaries:anniversaries.map(a=>({name:a.name,date:a.date,repeatYearly:a.repeatYearly})),records:records.map(r=>({...r,images:mediaItems(r)}))},null,2),'application/json'));
-$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;if(!ensureLoaded()){e.target.value='';return}try{const obj=JSON.parse(await f.text());const incoming=Array.isArray(obj)?obj:obj.records;if(!Array.isArray(incoming))throw new Error('기록 목록을 찾을 수 없어요.');if(!confirm(`${incoming.length}개 기록을 불러올까요? 기존 기록은 가져온 내용으로 교체돼요.${Array.isArray(obj.anniversaries)&&obj.anniversaries.length?'\n기념일은 기존 것을 그대로 두고, 없는 것만 추가돼요.':''}`))return;if(Array.isArray(obj.categories)){for(const c of obj.categories){const name=String(c?.name||'').trim();if(name&&!categories.some(existing=>existing.name===name)){try{await api('/categories',{method:'POST',body:JSON.stringify({name})})}catch(err){if(!String(err.message).includes('이미 있는'))throw err}}}await loadCategories()}const backupPlaceCats=Array.isArray(obj.placeCategories)?obj.placeCategories:null;let pcatNote='';if(backupPlaceCats){const pr=await importPlaceCategories(backupPlaceCats);if(pr.added)pcatNote=` 장소 카테고리 ${pr.added}개를 추가했어요.`}const migrated=[];for(let i=0;i<incoming.length;i++){const r={...incoming[i]};if(backupPlaceCats)r.placeCategoryId=remapPlaceCategoryId(r.placeCategoryId,backupPlaceCats,placeCategories);let media=mediaItems(r).map(m=>({...m}));for(let j=0;j<media.length;j++){if(typeof media[j].url==='string'&&media[j].url.startsWith('data:')){toast(`미디어를 서버로 옮기는 중… (${i+1}/${incoming.length}, ${j+1}/${media.length})`);const response=await fetch(media[j].url);const blob=await response.blob();const ext=blob.type==='video/mp4'?'mp4':blob.type==='video/quicktime'?'mov':blob.type==='video/webm'?'webm':blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';const file=new File([blob],`archive-import-${i+1}-${j+1}.${ext}`,{type:blob.type||'image/jpeg'});const uploaded=await uploadPhoto(file);media[j]=uploaded}}r.images=media;if(media.length){r.image=media[0].url;r.mediaType=media[0].mediaType||'image'}else{r.image=null;r.mediaType=null}migrated.push(r)}records=migrated;if(obj.settings&&(typeof obj.settings.relationshipStart==='string'||typeof obj.settings.headerPhrase==='string')){archiveSettings=await api('/settings',{method:'PUT',body:JSON.stringify({relationshipStart:obj.settings.relationshipStart||'',headerPhrase:obj.settings.headerPhrase||''})});$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase()}render();await persist();let annivNote='';try{const ar=await importAnniversaries(obj.anniversaries);if(ar.added)annivNote=` 기념일 ${ar.added}개를 추가했어요.`+(ar.skipped?` (${ar.skipped}개는 건너뜀)`:'');else if(ar.skipped)annivNote=` 기념일 ${ar.skipped}개는 이미 있거나 건너뛰었어요.`}catch(err){annivNote=' 기념일은 복원하지 못했어요.'}toast('백업을 복원했어요.'+pcatNote+annivNote)}catch(err){alert('백업 파일을 읽지 못했어요: '+err.message)}finally{e.target.value=''}});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',async e=>{if(archiveWriteBusy){e.preventDefault();return}archiveWriteBusy=true;try{const f=e.target.files[0];if(!f)return;if(!ensureLoaded()){e.target.value='';return}try{const obj=JSON.parse(await f.text());const incoming=Array.isArray(obj)?obj:obj.records;if(!Array.isArray(incoming))throw new Error('기록 목록을 찾을 수 없어요.');if(!confirm(`${incoming.length}개 기록을 불러올까요? 기존 기록은 가져온 내용으로 교체돼요.${Array.isArray(obj.anniversaries)&&obj.anniversaries.length?'\n기념일은 기존 것을 그대로 두고, 없는 것만 추가돼요.':''}`))return;if(Array.isArray(obj.categories)){for(const c of obj.categories){const name=String(c?.name||'').trim();if(name&&!categories.some(existing=>existing.name===name)){try{await api('/categories',{method:'POST',body:JSON.stringify({name})})}catch(err){if(!String(err.message).includes('이미 있는'))throw err}}}await loadCategories()}const backupPlaceCats=Array.isArray(obj.placeCategories)?obj.placeCategories:null;let pcatNote='';if(backupPlaceCats){const pr=await importPlaceCategories(backupPlaceCats);if(pr.added)pcatNote=` 장소 카테고리 ${pr.added}개를 추가했어요.`}const migrated=[];for(let i=0;i<incoming.length;i++){const r={...incoming[i]};if(backupPlaceCats)r.placeCategoryId=remapPlaceCategoryId(r.placeCategoryId,backupPlaceCats,placeCategories);let media=mediaItems(r).map(m=>({...m}));for(let j=0;j<media.length;j++){if(typeof media[j].url==='string'&&media[j].url.startsWith('data:')){toast(`미디어를 서버로 옮기는 중… (${i+1}/${incoming.length}, ${j+1}/${media.length})`);const response=await fetch(media[j].url);const blob=await response.blob();const ext=blob.type==='video/mp4'?'mp4':blob.type==='video/quicktime'?'mov':blob.type==='video/webm'?'webm':blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';const file=new File([blob],`archive-import-${i+1}-${j+1}.${ext}`,{type:blob.type||'image/jpeg'});const uploaded=await uploadPhoto(file);media[j]=uploaded}}r.images=media;if(media.length){r.image=media[0].url;r.mediaType=media[0].mediaType||'image'}else{r.image=null;r.mediaType=null}migrated.push(r)}records=migrated;if(obj.settings&&(typeof obj.settings.relationshipStart==='string'||typeof obj.settings.headerPhrase==='string')){archiveSettings=await api('/settings',{method:'PUT',body:JSON.stringify({relationshipStart:obj.settings.relationshipStart||'',headerPhrase:obj.settings.headerPhrase||''})});$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase()}render();await persist();let annivNote='';try{const ar=await importAnniversaries(obj.anniversaries);if(ar.added)annivNote=` 기념일 ${ar.added}개를 추가했어요.`+(ar.skipped?` (${ar.skipped}개는 건너뜀)`:'');else if(ar.skipped)annivNote=` 기념일 ${ar.skipped}개는 이미 있거나 건너뛰었어요.`}catch(err){annivNote=' 기념일은 복원하지 못했어요.'}toast('백업을 복원했어요.'+pcatNote+annivNote)}catch(err){alert('백업 파일을 읽지 못했어요: '+err.message)}finally{e.target.value=''}}finally{archiveWriteBusy=false}});
 $('#exportHtml').addEventListener('click',()=>{const rows=[['날짜','종류','제목','내용','장소','태그'],...records.map(r=>[r.date,TYPE_LABELS[r.type],r.title,r.body,r.place,tagsOf(r).join(', ')])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download(`our-archive-${localDate()}.csv`,'\ufeff'+csv,'text/csv;charset=utf-8')});
 $('#saveSettings').addEventListener('click',async()=>{const relationshipStart=$('#relationshipStart').value;const headerPhrase=$('#headerPhrase').value.trim();if(relationshipStart&&relationshipStart>localDate()){toast('연애 시작일은 오늘 이후로 설정할 수 없어요.');return}try{archiveSettings=await api('/settings',{method:'PUT',body:JSON.stringify({relationshipStart,headerPhrase})});$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase();render();toast('설정을 저장했어요.')}catch(e){toast(e.message)}});
 function exportPdf(){const ordered=[...records].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||0)-(b.createdAt||0));const start=archiveSettings.relationshipStart;const days=start?Math.floor((new Date(localDate()+'T00:00:00')-new Date(start+'T00:00:00'))/86400000)+1:0;const body=ordered.map(r=>`<article class="record"><div class="date">${esc(r.date||'날짜 없음')}</div><div class="kind">${esc(TYPE_LABELS[r.type]||'기록')}${r.category?' · '+esc(r.category):''}</div><h2>${esc(r.title)}</h2>${mediaItems(r).map(m=>m.mediaType!=='video'?`<img class="photo" src="${esc(m.url)}" alt="${esc(r.title)}">`:'<p class="place">동영상 첨부 · 웹사이트에서 재생할 수 있어요. (PDF에는 동영상 파일이 포함되지 않습니다.)</p>').join('')}<p>${esc(r.body||'').replace(/\n/g,'<br>')}</p>${r.place?`<p class="place">장소 · ${esc(r.place)}</p>`:''}${tagsOf(r).length?`<p class="tags">${tagsOf(r).map(t=>'#'+esc(t)).join('　')}</p>`:''}</article>`).join('');const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><base href="${location.origin}/"><title>NFA — Never Fade Away</title><style>@page{size:A4;margin:18mm}*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#26232c;line-height:1.65}.cover{min-height:70vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}.cover h1{font-size:54px;letter-spacing:.12em;margin:0}.cover .sub{font-size:12px;letter-spacing:.3em;color:#898392;margin-top:3px}.cover .tagline{margin-top:50px;color:#777;font-size:14px}.cover .meta{margin-top:12px;color:#777;font-size:12px}.record{padding:0 0 22px;margin:0 0 24px;border-bottom:1px solid #e5e1e9;break-inside:avoid}.date,.kind{font-size:10px;color:#7b718d;letter-spacing:.08em}.kind{margin-top:3px}.record h2{font-size:18px;margin:6px 0 8px}.record p{font-size:11px;white-space:normal;overflow-wrap:anywhere;margin:5px 0}.record .place,.record .tags{color:#716a7c;font-size:10px}.photo{max-width:100%;max-height:320px;object-fit:contain;display:block;margin:10px 0;border-radius:4px}.footer{margin-top:30px;text-align:center;font-size:9px;color:#999}@media screen{body{max-width:760px;margin:30px auto;padding:24px}.cover{min-height:400px}}</style></head><body><section class="cover"><h1>NFA</h1><div class="sub">Never Fade Away</div><div class="tagline">소중한 것은 사라지지 않도록.</div><div class="meta">${start?'우리의 시작 · '+esc(start):'우리의 기록'}${days>0?' · 함께한 '+days+'일째':''}</div><div class="meta">기록 ${ordered.length}개 · 내보낸 날짜 ${localDate()}</div></section>${body||'<p>아직 기록이 없습니다.</p>'}<div class="footer">NFA · Never Fade Away</div><script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),350))})<\/script></body></html>`;const w=window.open('','_blank');if(!w){toast('팝업이 차단됐어요. 이 사이트의 팝업을 허용해 주세요.');return}w.document.open();w.document.write(html);w.document.close()}
 $('#exportPdf').addEventListener('click',exportPdf);
 $('#clearAll').addEventListener('click',()=>{if(!ensureLoaded())return;if(confirm('정말 모든 기록을 삭제할까요? 이 작업은 되돌릴 수 없어요.')){records=[];persist();render();toast('모든 기록을 삭제했어요.')}});
-async function initArchive(){try{const [data,settings,categoryData,placeCategoryData,anniversaryData]=await Promise.all([api('/records'),api('/settings'),api('/categories'),api('/place-categories').catch(err=>{console.error('[장소 카테고리] 불러오기 실패:',err);return null}),api('/anniversaries').catch(err=>{console.error('[기념일] 불러오기 실패:',err);return null})]);records=Array.isArray(data.records)?data.records:[];recordsLoaded=true;categories=Array.isArray(categoryData.categories)?categoryData.categories:[];archiveSettings=settings||{relationshipStart:'',headerPhrase:''};$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase();renderCategoryOptions();renderCategoryManager();if(!applyPlaceCategories(placeCategoryData))toast('장소 카테고리를 불러오지 못했어요. 장소 기록은 그대로 쓸 수 있어요.');if(!applyAnniversaries(anniversaryData))toast('기념일을 불러오지 못했어요. 기록은 그대로 쓸 수 있어요.');showApp();switchView('all');render();startServerStatusChecks()}catch(e){console.error('[NFA 진단] initArchive 실패:',e);if(!String(e.message).includes('로그인이 필요'))toast('서버 연결을 확인해 주세요. (진단 정보는 개발자 도구 Console에 표시됩니다.)')}}
-(async()=>{try{const s=await fetch(API+'/session',{credentials:'same-origin'});const d=await s.json();if(d.authenticated){useArchive(d.archiveId);await initArchive();}else showLogin()}catch(e){showLogin();$('#loginError').textContent='서버에 연결할 수 없어요.'}})();
+async function initArchive(){try{const [data,settings,categoryData,placeCategoryData,anniversaryData]=await Promise.all([api('/records'),api('/settings'),api('/categories'),api('/place-categories').catch(err=>{console.error('[장소 카테고리] 불러오기 실패:',err);return null}),api('/anniversaries').catch(err=>{console.error('[기념일] 불러오기 실패:',err);return null})]);records=Array.isArray(data.records)?data.records:[];recordsLoaded=true;categories=Array.isArray(categoryData.categories)?categoryData.categories:[];archiveSettings=settings||{relationshipStart:'',headerPhrase:''};$('#relationshipStart').value=archiveSettings.relationshipStart||'';applyHeaderPhrase();renderCategoryOptions();renderCategoryManager();if(!applyPlaceCategories(placeCategoryData))toast('장소 카테고리를 불러오지 못했어요. 장소 기록은 그대로 쓸 수 있어요.');if(!applyAnniversaries(anniversaryData))toast('기념일을 불러오지 못했어요. 기록은 그대로 쓸 수 있어요.');showApp();refreshFloatingIdentity();await refreshProgress();switchView('all');render()}catch(e){console.error('[NFA 진단] initArchive 실패:',e);if(!String(e.message).includes('로그인이 필요'))toast('서버 연결을 확인해 주세요. (진단 정보는 개발자 도구 Console에 표시됩니다.)')}}
+
+let archiveWriteBusy=false;
+let accountId=0, archiveRevision=null, progressTimer;
+const groups={
+  memory:[['diary','일기'],['photo','미디어']],
+  shared:[['place','장소와 음식'],['music','음악'],['movie','영화']],
+  people:[['person','그 사람에 대해'],['item','소유물']]
+};
+const tasks=[
+  {key:'first_diary',label:'첫 일기 쓰기',xp:30,view:'diaries',type:'diary'},
+  {key:'first_anniversary',label:'기념일 등록',xp:30,view:'settings'},
+  {key:'first_place',label:'함께한 장소 남기기',xp:40,view:'places',type:'place'}
+];
+
+$('#filterGroup').addEventListener('change',()=>{
+  const group=$('#filterGroup').value;
+  const filter=$('#filterType');
+  filter.replaceChildren(new Option('세부 종류 전체','all'),...(groups[group]||[]).map(([id,label])=>new Option(label,id)));
+  filter.classList.toggle('hidden',group==='all');
+  render();
+});
+
+function floatingPanelKey(){
+  return 'nfa-floating-panel:'+(DEMO_MODE?'demo':accountId||'legacy');
+}
+
+function setFloatingPanel(visible){
+  $('#accountTools').classList.toggle('hidden',!visible);
+  $('#archiveApp').classList.toggle('floating-panel-on',visible);
+  const toggle=$('#toggleFloatingPanel');
+  toggle.textContent=visible?'고정 패널 숨기기':'고정 패널 다시 켜기';
+  toggle.setAttribute('aria-expanded',String(visible));
+}
+
+function setQuestPanel(expanded){
+  $('#questPanel').classList.toggle('hidden',!expanded);
+  $('#progressButton').setAttribute('aria-expanded',String(expanded));
+}
+
+function toggleFloatingPanel(visible){
+  setFloatingPanel(visible);
+  try{localStorage.setItem(floatingPanelKey(),visible?'on':'off')}catch{}
+  if(!visible){
+    toast('고정 패널을 숨겼어요. 백업과 설정에서 다시 켤 수 있어요.');
+    if(activeView==='settings')$('#toggleFloatingPanel').focus();
+    else $('.nav [data-view="settings"]').focus();
+  }
+}
+
+$('#hideFloatingPanel').addEventListener('click',()=>toggleFloatingPanel(false));
+$('#toggleFloatingPanel').addEventListener('click',()=>toggleFloatingPanel($('#accountTools').classList.contains('hidden')));
+
+function updateFloatingIdentity(profile){
+  const label=$('#floatingProfileName');
+  label.textContent=profile?.displayName||profile?.username||'';
+  label.hidden=!label.textContent;
+}
+
+function setAccount(id){
+  accountId=id||0;
+  let visible=true;
+  try{visible=localStorage.getItem(floatingPanelKey())!=='off'}catch{}
+  setFloatingPanel(visible);
+  const questsAvailable=Boolean(accountId)||DEMO_MODE;
+  $('#progressButton').classList.toggle('hidden',!questsAvailable);
+  $('#accountButton').classList.toggle('hidden',!accountId&&!DEMO_MODE);
+  setQuestPanel(questsAvailable&&matchMedia('(min-width: 1150px)').matches);
+  const label=$('#activeArchiveLabel');
+  label.classList.toggle('hidden',!accountId);
+  label.textContent='내 개인 아카이브';
+  updateFloatingIdentity(null);
+}
+
+async function refreshFloatingIdentity(){
+  const owner=accountId;
+  if(!owner||DEMO_MODE)return;
+  try{
+    const profile=await api('/me');
+    if(owner===accountId)updateFloatingIdentity(profile);
+  }catch{}
+}
+
+function scheduleProgress(){
+  if(!accountId||!recordsLoaded)return;
+  clearTimeout(progressTimer);
+  progressTimer=setTimeout(refreshProgress,250);
+}
+async function refreshProgress(){
+  const owner=accountId;
+  if((!owner&&!DEMO_MODE)||!recordsLoaded)return;
+  try{
+    const data=await api('/progress');
+    if(owner!==accountId)return;
+    $('#progressButton').textContent='Lv.'+data.level+' · '+data.xp+' XP';
+    $('#questBalance').textContent='레벨 '+data.level+' · '+data.xp+' XP';
+    $('#questList').replaceChildren(...tasks.map(task=>{
+      const done=data.earned.includes(task.key);
+      const row=document.createElement('li');
+      const button=document.createElement('button');
+      button.className='btn';
+      button.type='button';
+      button.disabled=done||DEMO_MODE;
+      button.textContent=task.label+(done?' · 완료':' · +'+task.xp+' XP');
+      button.addEventListener('click',()=>{
+        if(matchMedia('(max-width: 1149px)').matches)setQuestPanel(false);
+        switchView(task.view);
+        if(task.type)openModal(task.type);
+        else $('#anniversaryName').focus();
+      });
+      row.append(button);
+      return row;
+    }));
+    const badges=[['first_record','첫 기록'],['hundred_days','함께한 100일']]
+      .filter(([key])=>data.earned.includes(key));
+    $('#earnedBadges').textContent=badges.length?badges.map(([,name])=>'★ '+name).join(' · '):'아직 받은 배지가 없어요.';
+  }catch(error){
+    $('#questBalance').textContent=error.message;
+  }
+}
+$('#progressButton').addEventListener('click',()=>{
+  const opening=$('#questPanel').classList.contains('hidden');
+  setQuestPanel(opening);
+  if(opening)refreshProgress();
+});
+
+
+const recoveryDialog=$('#recoveryDialog');
+$('#findAccount').addEventListener('click',()=>{ $('#recoveryMessage').textContent='';recoveryDialog.showModal() });
+$('#closeRecovery').addEventListener('click',()=>recoveryDialog.close());
+$('#recoveryRequestForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try{
+    const result=await api('/recovery/request',{method:'POST',body:JSON.stringify({email:$('#recoveryEmail').value})});
+    $('#recoveryMessage').textContent=result.message;
+  }catch(error){$('#recoveryMessage').textContent=error.message}
+});
+$('#recoveryEmailForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try{
+    const result=await api('/recovery/email',{method:'POST',body:JSON.stringify({
+      email:$('#profileRecoveryEmail').value,password:$('#recoveryCurrentPassword').value
+    })});
+    accountStatus(result.message);
+  }catch(error){accountStatus(error.message)}
+  finally{$('#recoveryCurrentPassword').value=''}
+});
+const recoveryMatch=location.hash.match(/^#recovery\/(verify|reset)\/([A-Za-z0-9_-]+)$/);
+if(recoveryMatch){
+  history.replaceState(null,'',location.pathname+location.search);
+  const [,purpose,token]=recoveryMatch;
+  if(purpose==='reset'){
+    $('#recoveryRequestForm').classList.add('hidden');
+    $('#recoveryResetForm').classList.remove('hidden');
+    $('#recoveryInstructions').textContent='새 비밀번호를 입력하면 아이디를 확인할 수 있어요.';
+    $('#recoveryResetForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+      try{
+        const result=await api('/recovery/finish',{method:'POST',body:JSON.stringify({token,password:$('#recoveryPassword').value})});
+        $('#recoveryMessage').textContent=result.message+' 아이디: '+result.username;
+        $('#recoveryResetForm').classList.add('hidden');
+      }catch(error){$('#recoveryMessage').textContent=error.message}
+    });
+    recoveryDialog.showModal();
+  }else{
+    api('/recovery/finish',{method:'POST',body:JSON.stringify({token})})
+      .then(result=>{$('#recoveryInstructions').textContent=result.message;$('#recoveryRequestForm').classList.add('hidden');recoveryDialog.showModal()})
+      .catch(error=>{$('#recoveryInstructions').textContent=error.message;$('#recoveryRequestForm').classList.add('hidden');recoveryDialog.showModal()});
+  }
+}
+
+const accountStatus=message=>{$('#accountStatus').textContent=message};
+async function loadAccount(){
+  const [profile,sharing]=DEMO_MODE ? [{username:'예시 사용자',displayName:'예시 프로필'},{archives:[],invitations:[]}] : await Promise.all([api('/me'),api('/sharing')]);
+  updateFloatingIdentity(profile);
+  $('#profileUsername').textContent=profile.username;
+  $('#profileDisplayName').value=profile.displayName;
+  const picker=$('#archivePicker');
+  picker.replaceChildren(new Option('내 개인 아카이브',accountId),...sharing.archives.map(space=>new Option(space.partner+'님과 공유',space.id)));
+  picker.value=String(activeArchiveId);
+  $('#incomingInvitations').replaceChildren(...sharing.invitations.map(invitation=>{
+    const row=document.createElement('div');
+    row.className='actions';
+    const caption=document.createElement('span');
+    caption.textContent=invitation.sender+'님의 초대';
+    row.append(caption);
+    for(const accept of [true,false]){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='btn';
+      button.textContent=accept?'수락':'거절';
+      button.addEventListener('click',async()=>{
+        button.disabled=true;
+        try{
+          await api('/sharing/invitations/'+invitation.id,{method:'POST',body:JSON.stringify({accept})});
+          await loadAccount();
+          accountStatus(accept?'공유 공간을 만들었어요. 위에서 열 수 있어요.':'초대를 거절했어요.');
+        }catch(error){accountStatus(error.message)}
+        finally{button.disabled=false}
+      });
+      row.append(button);
+    }
+    return row;
+  }));
+}
+
+$('#accountButton').addEventListener('click',async()=>{
+  accountStatus('');
+  $('#withdrawSection').classList.add('hidden');
+  $('#accountDialog').showModal();
+  $('#accountDialog').querySelectorAll('input, select, form button, #showWithdraw').forEach(element=>{element.disabled=DEMO_MODE});
+  try{await loadAccount();await refreshProgress()}catch(error){accountStatus(error.message)}
+});
+$('#closeAccount').addEventListener('click',()=>$('#accountDialog').close());
+
+$('#archivePicker').addEventListener('change',async()=>{
+  const id=Number($('#archivePicker').value);
+  if(id===activeArchiveId)return;
+  if(archiveWriteBusy){
+    $('#archivePicker').value=String(activeArchiveId);
+    accountStatus('현재 저장 중이에요. 저장이 끝나면 이동할 수 있어요.');
+    return;
+  }
+  $('#accountDialog').close();
+  const app=$('#archiveApp');
+  app.inert=true;
+  try{
+    await saveQueue;
+    recordsLoaded=false;
+    records=[];
+    archiveRevision=null;
+    useArchive(id);
+    $('#activeArchiveLabel').textContent=$('#archivePicker').selectedOptions[0].textContent;
+    $('#reloadSharedRecords').classList.toggle('hidden',id>=0);
+    switchView('all');
+    await initArchive();
+  }finally{app.inert=false}
+});
+$('#reloadSharedRecords').addEventListener('click',async()=>{
+  try{await initRecordsOnly();toast('공유 아카이브의 최신 기록을 불러왔어요.')}
+  catch(error){toast(error.message)}
+});
+
+$('#invitePartnerForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const input=$('#invitePartnerName');
+  try{
+    await api('/sharing/invitations',{method:'POST',body:JSON.stringify({username:input.value})});
+    input.value='';
+    accountStatus('초대를 보냈어요. 상대가 수락하면 공유 공간이 열려요.');
+  }catch(error){accountStatus(error.message)}
+});
+$('#profileForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const password=$('#profilePassword'), next=$('#profileNewPassword');
+  try{
+    const profile=await api('/me',{method:'PUT',body:JSON.stringify({displayName:$('#profileDisplayName').value,password:password.value,newPassword:next.value})});
+    updateFloatingIdentity(profile);
+    accountStatus('내 정보를 저장했어요.');
+  }catch(error){accountStatus(error.message)}
+  finally{password.value='';next.value=''}
+});
+$('#showWithdraw').addEventListener('click',()=>{
+  $('#withdrawSection').classList.remove('hidden');
+  $('#withdrawSection').scrollIntoView({block:'nearest'});
+});
+$('#withdrawForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!confirm('탈퇴를 신청할까요? 30일 안에 다시 로그인하면 취소할 수 있어요.'))return;
+  const password=$('#withdrawPassword');
+  try{
+    await api('/me/withdraw',{method:'POST',body:JSON.stringify({password:password.value})});
+    $('#accountDialog').close();
+    records=[];
+    setAccount(0);
+    showLogin();
+    $('#loginError').textContent='탈퇴를 신청했어요. 30일 안에 다시 로그인하면 신청이 취소돼요.';
+  }catch(error){accountStatus(error.message)}
+  finally{password.value=''}
+});
+
+function demoResponse(path, method) {
+  const today = new Date();
+  const daysAgo = (days) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')].join('-');
+  };
+  if (method !== 'GET') throw new Error('예시 아카이브에서는 기록을 변경할 수 없어요.');
+  switch (path) {
+    case '/records':
+      return {records:[
+        {id:'demo-diary',type:'diary',date:daysAgo(0),category:'일기',title:'비 그친 저녁 산책',
+          body:'비가 그친 골목에서 따뜻한 우유를 하나씩 들고 걸었다. 이번 겨울에 함께 하고 싶은 일을 이야기했다.',tags:['산책','저녁']},
+        {id:'demo-place',type:'place',date:daysAgo(3),title:'모퉁이 빵집',placeKind:'visit',placeCategoryId:1,
+          body:'창가에 앉아 소금빵을 나눠 먹었다.',tags:['데이트','빵집'],latitude:37.5665,longitude:126.978},
+        {id:'demo-movie',type:'movie',date:daysAgo(6),title:'가을에 본 영화',body:'팝콘을 만들고 나란히 봤다.',tags:['영화','주말']},
+        {id:'demo-music',type:'music',date:daysAgo(7),title:'주말의 재생 목록',body:'집에 걸어오는 길에 함께 들었다.',tags:['음악','산책']},
+        {id:'demo-person',type:'person',date:daysAgo(9),title:'바삭한 빵을 좋아한다',category:'좋아하는 것',
+          certainty:'확실히 알게 된 것',body:'다음에는 바게트를 골라 보기로 했다.',tags:[]},
+        {id:'demo-item',type:'item',date:daysAgo(12),title:'작은 기념일 편지',itemKind:'편지',
+          body:'기억에 남은 순간을 한 가지씩 적어 서로 건넸다.',tags:['기념일','편지']}
+      ]};
+    case '/progress':
+      return {earned:['welcome_seen','first_diary','first_record','hundred_days'],xp:30,level:1};
+    case '/settings':
+      return {relationshipStart:daysAgo(120),headerPhrase:'예시 아카이브'};
+    case '/categories':
+      return {categories:[{id:1,name:'좋아하는 것',isDefault:true},{id:2,name:'기억',isDefault:true}]};
+    case '/place-categories':
+      return {categories:[{id:1,name:'음식점',color:'#e4572e',sortOrder:0}]};
+    case '/anniversaries':
+      return {anniversaries:[{id:1,name:'처음 만난 날',date:daysAgo(-4),repeatYearly:true}]};
+    default:
+      throw new Error('예시 아카이브에서 이용할 수 없는 기능이에요.');
+  }
+}
+
+function startDemo() {
+  document.title = 'NFA · 예시 아카이브';
+  setAccount(0);
+  $('#demoNotice').classList.remove('hidden');
+  $('#logoutBtn').textContent = '로그인';
+  $('#logoutBtn').title = '로그인';
+  document.addEventListener('click', event => {
+    const target = event.target.closest('button, [role="button"]');
+    if (!target) return;
+    if (target.id === 'logoutBtn') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      location.assign('/');
+      return;
+    }
+    if (target === diarySplitButton || target.matches(
+      '#addRecord,#quickPhoto,#calendarAddRecord,#detailEdit,#detailDelete,#clearAll,#importBtn,' +
+      '#saveSettings,#manageCategoriesBtn,#exportBtn,#exportHtml,#exportPdf,' +
+      '[data-edit],[data-delete],[data-place-memory],[data-place-visited],[data-draft-include]'
+    ) || target.closest('#view-settings') && target.id !== 'toggleFloatingPanel') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      toast('예시 화면이에요. 로그인하면 내 아카이브에 기록할 수 있어요.');
+    }
+  }, true);
+  document.querySelectorAll('#view-settings input, #view-settings select').forEach(field => {
+    field.disabled = true;
+  });
+  initArchive();
+}
+
+(async()=>{if(DEMO_MODE){startDemo();return}try{const s=await fetch(API+'/session',{credentials:'same-origin'});const d=await s.json();if(d.authenticated){setAccount(d.archiveId);useArchive(d.archiveId);await initArchive();}else showLogin()}catch(e){showLogin();$('#loginError').textContent='서버에 연결할 수 없어요.'}})();
 
 document.addEventListener('click',e=>{const day=e.target.closest('[data-calendar-date]');if(day){calendarSelectedDate=day.dataset.calendarDate;const [y,m]=calendarSelectedDate.split('-').map(Number);calendarMonth=new Date(y,m-1,1);renderCalendar();}});
 $('#calendarPrev').addEventListener('click',()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar()});

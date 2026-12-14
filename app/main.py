@@ -12,13 +12,18 @@ import math
 import os
 import re
 import secrets
+import smtplib
+import ssl
+from email.message import EmailMessage
 import threading
+import tempfile
+import zipfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 
@@ -51,7 +56,10 @@ logging.getLogger("uvicorn.access").addFilter(RedactGeocodeQuery())
 DATABASE_URL = os.environ["DATABASE_URL"]
 ARCHIVE_PASSWORD = os.environ["ARCHIVE_PASSWORD"]
 SESSION_SECRET = os.environ["SESSION_SECRET"]
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+cookie_secure_setting = os.getenv("COOKIE_SECURE", "true").strip().lower()
+if cookie_secure_setting not in ("true", "false"):
+    raise ValueError("COOKIE_SECURE must be true or false")
+COOKIE_SECURE = cookie_secure_setting == "true"
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
 MINIO_ACCESS_KEY = os.environ["MINIO_ROOT_USER"]
 MINIO_SECRET_KEY = os.environ["MINIO_ROOT_PASSWORD"]
@@ -118,8 +126,37 @@ class LoginBody(BaseModel):
     username: str = Field(default="", max_length=32)
 
 
+class ProfileChange(BaseModel):
+    displayName: str = Field(max_length=60)
+    password: str = Field(min_length=1, max_length=1024)
+    newPassword: str = Field(default="", max_length=1024)
+
+
+class InviteBody(BaseModel):
+    username: str = Field(min_length=1, max_length=32)
+
+
+class InviteResponse(BaseModel):
+    accept: StrictBool
+
+
+class EmailRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(default="", max_length=1024)
+
+
+class RecoveryRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class RecoveryFinish(BaseModel):
+    token: str = Field(min_length=20, max_length=100)
+    password: str = Field(default="", max_length=1024)
+
+
 class RecordsBody(BaseModel):
     records: list[dict[str, Any]]
+    revision: int | None = None
 
 
 class ArchiveSettingsBody(BaseModel):
@@ -292,15 +329,74 @@ def startup() -> None:
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
         """))
 
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS account_profiles (
+                account_id BIGINT PRIMARY KEY, display_name VARCHAR(60) NOT NULL DEFAULT '',
+                withdrawal_at BIGINT NULL, session_version BIGINT NOT NULL DEFAULT 0,
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS shared_archives (
+                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, first_member BIGINT NULL,
+                second_member BIGINT NULL, active BOOLEAN NOT NULL DEFAULT FALSE,
+                UNIQUE KEY (first_member, second_member),
+                FOREIGN KEY (first_member) REFERENCES accounts(account_id) ON DELETE SET NULL,
+                FOREIGN KEY (second_member) REFERENCES accounts(account_id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS archive_invitations (
+                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, sender BIGINT NOT NULL, recipient BIGINT NOT NULL,
+                UNIQUE KEY (sender, recipient),
+                FOREIGN KEY (sender) REFERENCES accounts(account_id) ON DELETE CASCADE,
+                FOREIGN KEY (recipient) REFERENCES accounts(account_id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS account_progress (
+                account_id BIGINT NOT NULL, reward_key VARCHAR(40) NOT NULL,
+                PRIMARY KEY (account_id, reward_key),
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS recovery_emails (
+                account_id BIGINT PRIMARY KEY, email VARCHAR(254) NOT NULL UNIQUE,
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS recovery_tokens (
+                digest CHAR(64) PRIMARY KEY, account_id BIGINT NOT NULL, email VARCHAR(254) NOT NULL,
+                purpose VARCHAR(16) NOT NULL, expires_at BIGINT NOT NULL,
+                FOREIGN KEY (account_id) REFERENCES accounts(account_id) ON DELETE CASCADE,
+                INDEX (account_id, purpose)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS recovery_limits (
+                bucket CHAR(64) PRIMARY KEY, last_sent BIGINT NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+
     try:
         photo_store.head_bucket(Bucket=BUCKET)
     except Exception:
         photo_store.create_bucket(Bucket=BUCKET)
+    withdrawal_stop.clear()
+    threading.Thread(target=withdrawal_worker, args=(withdrawal_stop,), daemon=True).start()
 
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+    forwarded_https = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower() == "https"
+    if not COOKIE_SECURE and (request.url.scheme == "https" or forwarded_https):
+        response = JSONResponse(status_code=503, content={"detail": "HTTPS 접속에는 보안 쿠키 설정이 필요해요."})
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -312,35 +408,68 @@ async def security_headers(request: Request, call_next):
 ARCHIVE_TABLES = ("archive_settings", "records", "archive_categories", "place_categories", "anniversaries")
 USERNAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{2,31}")
 PASSWORD_ITERATIONS = 600_000
+withdrawal_stop = threading.Event()
 
 
 def archive_table_name(table: str, archive_id: int) -> str:
-    if table not in ARCHIVE_TABLES or type(archive_id) is not int or archive_id < 0:
+    if table not in ARCHIVE_TABLES or type(archive_id) is not int:
         raise ValueError("Invalid archive table")
-    return f"a{archive_id}_{table}" if archive_id else table
+    return f"s{-archive_id}_{table}" if archive_id < 0 else f"a{archive_id}_{table}" if archive_id else table
 
 
-def current_archive(request: Request) -> int:
+def active_account(request: Request) -> int:
     if request.session.get("authenticated") is not True:
         raise HTTPException(401, "로그인이 필요합니다.")
     account_id = request.session.get("account_id")
-    expected_archive = request.headers.get("X-NFA-Archive")
-    if expected_archive is not None and expected_archive != str(account_id or 0):
-        raise HTTPException(401, "이 탭의 계정이 바뀌었어요. 다시 로그인해 주세요.")
     if account_id is None:
-        return 0
+        raise HTTPException(403, "개인 계정으로 로그인해 주세요.")
     with engine.connect() as connection:
-        active = connection.execute(text(
-            "SELECT 1 FROM accounts WHERE account_id=:id AND ready=TRUE"
-        ), {"id": account_id}).scalar_one_or_none()
-    if active is None:
+        version = connection.execute(text("""
+            SELECT COALESCE(p.session_version, 0) FROM accounts a
+            LEFT JOIN account_profiles p USING(account_id)
+            WHERE a.account_id=:id AND a.ready=TRUE AND p.withdrawal_at IS NULL
+        """), {"id": account_id}).scalar_one_or_none()
+    if version is None or version != request.session.get("account_version", 0):
         request.session.clear()
         raise HTTPException(401, "다시 로그인해 주세요.")
     return account_id
 
 
+def current_archive(request: Request, requested: int | None = None) -> int:
+    if request.session.get("authenticated") is not True:
+        raise HTTPException(401, "로그인이 필요합니다.")
+    header = request.headers.get("X-NFA-Archive")
+    try:
+        archive_id = requested if requested is not None else int(header) if header is not None else request.session.get("account_id", 0)
+    except ValueError:
+        raise HTTPException(400, "아카이브를 확인해 주세요.") from None
+    if request.session.get("account_id") is None and archive_id == 0:
+        return 0
+    account_id = active_account(request)
+    if archive_id == account_id:
+        return archive_id
+    if -9223372036854775807 <= archive_id < 0:
+        with engine.connect() as conn:
+            matched = conn.execute(text("""
+                SELECT 1 FROM shared_archives WHERE id=:group_id AND active=TRUE
+                AND (first_member=:account_id OR second_member=:account_id)
+            """), {"group_id": -archive_id, "account_id": account_id}).first()
+        if matched:
+            return archive_id
+    raise HTTPException(403, "이 아카이브에 접근할 수 없어요.")
+
+
 def require_auth(request: Request) -> None:
     current_archive(request)
+
+
+def bump_shared_record_revision(connection, archive_id: int) -> None:
+    if archive_id < 0:
+        settings = archive_table_name("archive_settings", archive_id)
+        connection.execute(text(f"""
+            UPDATE {settings} SET setting_value=CAST(setting_value AS UNSIGNED)+1
+            WHERE setting_key='records_revision'
+        """))
 
 
 def password_hash(password: str, salt: bytes) -> str:
@@ -355,6 +484,9 @@ def provision_archive(archive_id: int) -> None:
             connection.execute(text(f"CREATE TABLE IF NOT EXISTS {new_table} LIKE {table}"))
         seed_archive_categories(connection, archive_id)
         seed_place_categories(connection, archive_id)
+        if archive_id < 0:
+            settings = archive_table_name("archive_settings", archive_id)
+            connection.execute(text(f"INSERT IGNORE INTO {settings} VALUES ('records_revision', '0')"))
 
 
 @app.get("/api/health")
@@ -406,36 +538,494 @@ def signup(body: LoginBody):
     return {"ok": True}
 
 
+# A process-wide lock makes attempt reservations safe across concurrent requests.
+LOGIN_WINDOW_SECONDS = 15 * 60
+LOGIN_MAX_ATTEMPTS = 10
+LOGIN_BUCKET_LIMIT = 10000
+login_attempts: dict[str, collections.deque] = {}
+login_attempts_lock = threading.Lock()
+
+
+def reserve_login_attempt(request: Request, username: str) -> tuple[float, str]:
+    client = request.client.host if request.client else "unknown"
+    keys = ["account:" + hashlib.sha256(username.encode()).hexdigest(),
+            "client:" + hashlib.sha256(client.encode()).hexdigest()]
+    now = time.monotonic()
+    reservation = (now, secrets.token_hex(8))
+    with login_attempts_lock:
+        for key in list(login_attempts):
+            bucket = login_attempts[key]
+            while bucket and bucket[0][0] <= now - LOGIN_WINDOW_SECONDS:
+                bucket.popleft()
+            if not bucket:
+                del login_attempts[key]
+        if any(len(login_attempts.get(key, ())) >= LOGIN_MAX_ATTEMPTS for key in keys):
+            raise HTTPException(429, "로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요.",
+                                headers={"Retry-After": str(LOGIN_WINDOW_SECONDS)})
+        if len(login_attempts) + sum(key not in login_attempts for key in keys) > LOGIN_BUCKET_LIMIT:
+            raise HTTPException(429, "로그인 요청이 많아요. 잠시 후 다시 시도해 주세요.")
+        for key in keys:
+            login_attempts.setdefault(key, collections.deque()).append(reservation)
+    return reservation
+
+
+def clear_successful_login_attempts(request: Request, username: str, reservation: tuple[float, str]) -> None:
+    account_key = "account:" + hashlib.sha256(username.encode()).hexdigest()
+    client = request.client.host if request.client else "unknown"
+    client_key = "client:" + hashlib.sha256(client.encode()).hexdigest()
+    with login_attempts_lock:
+        login_attempts.pop(account_key, None)
+        bucket = login_attempts.get(client_key)
+        if bucket:
+            try:
+                bucket.remove(reservation)
+            except ValueError:
+                pass
+            if not bucket:
+                login_attempts.pop(client_key, None)
+
+
 @app.post("/api/login")
 def login(body: LoginBody, request: Request):
     username = body.username.strip().lower()
+    reservation = reserve_login_attempt(request, username)
     account_id = None
+    version = 0
+    resumed = False
     if username:
-        with engine.connect() as connection:
-            account = connection.execute(text(
-                "SELECT account_id, password_hash FROM accounts WHERE username=:username AND ready=TRUE"
-            ), {"username": username}).first()
-        saved = account.password_hash if account else ""
-        salt = bytes.fromhex(saved.split(":", 1)[0]) if account else bytes(16)
-        valid = secrets.compare_digest(password_hash(body.password, salt), saved)
-        if valid:
-            account_id = account.account_id
+        with engine.begin() as connection:
+            account = connection.execute(text("""
+                SELECT a.account_id, a.password_hash, p.withdrawal_at, COALESCE(p.session_version,0) AS version
+                FROM accounts a LEFT JOIN account_profiles p USING(account_id)
+                WHERE a.username=:username AND a.ready=TRUE FOR UPDATE
+            """), {"username": username}).first()
+            saved = account.password_hash if account else ""
+            salt = bytes.fromhex(saved.split(":", 1)[0]) if account else bytes(16)
+            valid = secrets.compare_digest(password_hash(body.password, salt), saved)
+            if valid and account.withdrawal_at and account.withdrawal_at <= int(time.time()):
+                valid = False
+            if valid:
+                account_id, version = account.account_id, account.version
+                if account.withdrawal_at:
+                    connection.execute(text("UPDATE account_profiles SET withdrawal_at=NULL WHERE account_id=:id"),
+                                       {"id": account_id})
+                    resumed = True
     else:
         valid = secrets.compare_digest(body.password.encode(), ARCHIVE_PASSWORD.encode())
     if not valid:
         time.sleep(0.8)
         raise HTTPException(401, "아이디 또는 비밀번호가 올바르지 않아요.")
+    clear_successful_login_attempts(request, username, reservation)
     request.session.clear()
     request.session["authenticated"] = True
     if account_id is not None:
-        request.session["account_id"] = account_id
-    return {"ok": True, "archiveId": account_id or 0}
+        request.session.update(account_id=account_id, account_version=version)
+    return {"ok": True, "archiveId": account_id or 0, "withdrawalCanceled": resumed}
 
 
 @app.post("/api/logout")
 def logout(request: Request):
     request.session.clear()
     return {"ok": True}
+
+
+PROGRESS_REWARDS = {"first_diary": 30, "first_anniversary": 30, "first_place": 40,
+                    "first_record": 0, "hundred_days": 0}
+
+
+@app.get("/api/progress")
+def get_progress(request: Request):
+    account_id = active_account(request)
+    archive_id = current_archive(request)
+    records_table = archive_table_name("records", archive_id)
+    anniversary_table = archive_table_name("anniversaries", archive_id)
+    settings_table = archive_table_name("archive_settings", archive_id)
+    with engine.begin() as conn:
+        flags = conn.execute(text(f"""
+            SELECT EXISTS(SELECT 1 FROM {records_table} WHERE record_type='diary') AS diary,
+                   EXISTS(SELECT 1 FROM {records_table} WHERE record_type='place') AS place,
+                   EXISTS(SELECT 1 FROM {records_table}) AS first_record,
+                   EXISTS(SELECT 1 FROM {anniversary_table}) AS anniversary,
+                   (SELECT setting_value FROM {settings_table} WHERE setting_key='relationship_start') AS start_date
+        """)).one()
+        eligible = [name for name, complete in (
+            ("first_diary", flags.diary), ("first_anniversary", flags.anniversary),
+            ("first_place", flags.place), ("first_record", flags.first_record)
+        ) if complete]
+        if flags.start_date:
+            try:
+                elapsed = (datetime.now(timezone(timedelta(hours=9))).date() - datetime.fromisoformat(flags.start_date).date()).days
+                if elapsed >= 99:
+                    eligible.append("hundred_days")
+            except ValueError:
+                pass
+        for key in eligible:
+            conn.execute(text("INSERT IGNORE INTO account_progress (account_id, reward_key) VALUES (:id,:key)"),
+                         {"id": account_id, "key": key})
+        earned = conn.execute(text("SELECT reward_key FROM account_progress WHERE account_id=:id"),
+                              {"id": account_id}).scalars().all()
+    xp = sum(PROGRESS_REWARDS.get(key, 0) for key in earned)
+    return {"earned": earned, "xp": xp, "level": xp // 50 + 1}
+
+
+@app.post("/api/progress/welcome")
+def dismiss_welcome(request: Request):
+    account_id = active_account(request)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT IGNORE INTO account_progress (account_id, reward_key) VALUES (:id,'welcome_seen')"),
+                     {"id": account_id})
+    return {"ok": True}
+
+
+def clean_recovery_email(email: str) -> str:
+    email = email.strip().casefold()
+    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise HTTPException(422, "이메일 주소를 확인해 주세요.")
+    return email
+
+
+def recovery_ready() -> bool:
+    return bool(os.getenv("NFA_SMTP_HOST") and os.getenv("NFA_MAIL_FROM") and os.getenv("NFA_PUBLIC_ORIGIN"))
+
+
+def send_recovery_mail(email: str, subject: str, link: str) -> None:
+    message = EmailMessage()
+    message["From"] = os.environ["NFA_MAIL_FROM"]
+    message["To"] = email
+    message["Subject"] = subject
+    message.set_content(subject + "\n\n" + link + "\n\n20분 안에 한 번 사용할 수 있어요.")
+    host = os.environ["NFA_SMTP_HOST"]
+    port = int(os.getenv("NFA_SMTP_PORT", "465"))
+    context = ssl.create_default_context()
+    smtp = smtplib.SMTP_SSL(host, port, timeout=10, context=context) if port == 465 else smtplib.SMTP(host, port, timeout=10)
+    with smtp:
+        if port != 465:
+            smtp.starttls(context=context)
+        if os.getenv("NFA_SMTP_USER"):
+            smtp.login(os.environ["NFA_SMTP_USER"], os.environ.get("NFA_SMTP_PASSWORD", ""))
+        smtp.send_message(message)
+
+
+def issue_recovery_token(account_id: int | None, email: str, purpose: str) -> None:
+    if not recovery_ready():
+        raise HTTPException(503, "이메일 발송 서비스가 아직 설정되지 않았어요.")
+    now = int(time.time())
+    bucket = hashlib.sha256((email + ":" + purpose).encode()).hexdigest()
+    token = secrets.token_urlsafe(32) if account_id else None
+    digest = hashlib.sha256(token.encode()).hexdigest() if token else None
+    with engine.begin() as conn:
+        conn.execute(text("INSERT IGNORE INTO recovery_limits (bucket,last_sent) VALUES (:bucket,0)"), {"bucket":bucket})
+        last = conn.execute(text("SELECT last_sent FROM recovery_limits WHERE bucket=:bucket FOR UPDATE"), {"bucket":bucket}).scalar_one()
+        if now-last < 60:
+            raise HTTPException(429, "잠시 후 다시 요청해 주세요.")
+        conn.execute(text("UPDATE recovery_limits SET last_sent=:now WHERE bucket=:bucket"), {"now":now,"bucket":bucket})
+        if token:
+            conn.execute(text("DELETE FROM recovery_tokens WHERE account_id=:id AND purpose=:purpose"), {"id":account_id,"purpose":purpose})
+            conn.execute(text("INSERT INTO recovery_tokens VALUES (:digest,:id,:email,:purpose,:expires)"),
+                         {"digest":digest,"id":account_id,"email":email,"purpose":purpose,"expires":now+1200})
+    if token:
+        link = os.environ["NFA_PUBLIC_ORIGIN"].rstrip("/") + "/#recovery/" + purpose + "/" + token
+        try:
+            send_recovery_mail(email, "NFA 이메일 인증" if purpose == "verify" else "NFA 계정 찾기", link)
+        except Exception:
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM recovery_tokens WHERE digest=:digest"), {"digest":digest})
+            raise HTTPException(503, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.") from None
+
+
+@app.post("/api/recovery/email")
+def request_recovery_email(body: EmailRequest, request: Request):
+    account_id = active_account(request)
+    email = clean_recovery_email(body.email)
+    with engine.begin() as conn:
+        verify_account_password(conn, account_id, body.password)
+    issue_recovery_token(account_id,email,"verify")
+    return {"message":"인증 메일을 보냈어요. 메일의 링크를 열어 주세요."}
+
+
+@app.post("/api/recovery/request")
+def request_recovery(body: RecoveryRequest):
+    email = clean_recovery_email(body.email)
+    with engine.connect() as conn:
+        account_id = conn.execute(text("""
+            SELECT e.account_id FROM recovery_emails e JOIN accounts a USING(account_id)
+            LEFT JOIN account_profiles p USING(account_id)
+            WHERE e.email=:email AND a.ready=TRUE AND p.withdrawal_at IS NULL
+        """), {"email":email}).scalar_one_or_none()
+    issue_recovery_token(account_id,email,"reset")
+    return {"message":"인증된 주소라면 계정 찾기 메일을 보내드려요."}
+
+
+@app.post("/api/recovery/finish")
+def finish_recovery(body: RecoveryFinish, request: Request):
+    digest = hashlib.sha256(body.token.encode()).hexdigest()
+    with engine.begin() as conn:
+        row = conn.execute(text("""
+            SELECT t.account_id,t.email,t.purpose FROM recovery_tokens t
+            JOIN accounts a USING(account_id) LEFT JOIN account_profiles p USING(account_id)
+            WHERE t.digest=:digest AND t.expires_at>:now AND a.ready=TRUE
+            AND p.withdrawal_at IS NULL FOR UPDATE
+        """), {"digest":digest,"now":int(time.time())}).mappings().first()
+        if not row:
+            raise HTTPException(422, "링크가 만료됐거나 이미 사용됐어요.")
+        if row["purpose"] == "verify":
+            if active_account(request) != row["account_id"]:
+                raise HTTPException(403, "인증을 요청한 계정으로 로그인해 주세요.")
+            try:
+                conn.execute(text("""
+                    INSERT INTO recovery_emails (account_id,email) VALUES (:id,:email)
+                    ON DUPLICATE KEY UPDATE email=IF(account_id=VALUES(account_id),VALUES(email),email)
+                """), {"id":row["account_id"],"email":row["email"]})
+                saved = conn.execute(text("SELECT email FROM recovery_emails WHERE account_id=:id"), {"id":row["account_id"]}).scalar_one_or_none()
+                if saved != row["email"]:
+                    raise HTTPException(409, "이 이메일은 등록할 수 없어요.")
+            except IntegrityError:
+                raise HTTPException(409, "이 이메일은 등록할 수 없어요.") from None
+            result={"message":"이메일을 인증했어요."}
+        else:
+            if len(body.password)<8:
+                raise HTTPException(422, "비밀번호는 8자 이상이어야 해요.")
+            username=conn.execute(text("SELECT username FROM accounts WHERE account_id=:id"), {"id":row["account_id"]}).scalar_one()
+            conn.execute(text("UPDATE accounts SET password_hash=:hash WHERE account_id=:id"),
+                         {"id":row["account_id"],"hash":password_hash(body.password,secrets.token_bytes(16))})
+            conn.execute(text("""
+                INSERT INTO account_profiles (account_id,session_version) VALUES (:id,1)
+                ON DUPLICATE KEY UPDATE session_version=session_version+1
+            """), {"id":row["account_id"]})
+            result={"message":"비밀번호를 변경했어요. 다시 로그인해 주세요.","username":username}
+        conn.execute(text("DELETE FROM recovery_tokens WHERE account_id=:id AND purpose=:purpose"),
+                     {"id":row["account_id"],"purpose":row["purpose"]})
+    return result
+
+
+@app.get("/api/me")
+def get_me(request: Request):
+    account_id = active_account(request)
+    with engine.connect() as conn:
+        account = conn.execute(text("""
+            SELECT a.username, COALESCE(p.display_name, '') AS display_name
+            FROM accounts a LEFT JOIN account_profiles p USING(account_id) WHERE a.account_id=:id
+        """), {"id": account_id}).one()
+    return {"username": account.username, "displayName": account.display_name}
+
+
+@app.put("/api/me")
+def update_me(body: ProfileChange, request: Request):
+    account_id = active_account(request)
+    new_password = body.newPassword
+    if new_password and len(new_password) < 8:
+        raise HTTPException(422, "새 비밀번호는 8자 이상이어야 해요.")
+    with engine.begin() as conn:
+        verify_account_password(conn, account_id, body.password)
+        conn.execute(text("""
+            INSERT INTO account_profiles (account_id, display_name) VALUES (:id, :name)
+            ON DUPLICATE KEY UPDATE display_name=VALUES(display_name)
+        """), {"id": account_id, "name": body.displayName.strip()})
+        if new_password:
+            conn.execute(text("UPDATE accounts SET password_hash=:hash WHERE account_id=:id"),
+                         {"id": account_id, "hash": password_hash(new_password, secrets.token_bytes(16))})
+            conn.execute(text("UPDATE account_profiles SET session_version=session_version+1 WHERE account_id=:id"),
+                         {"id": account_id})
+            request.session["account_version"] = request.session.get("account_version", 0) + 1
+    return get_me(request)
+
+
+def verify_account_password(conn, account_id, password):
+    saved = conn.execute(text(
+        "SELECT password_hash FROM accounts WHERE account_id=:id AND ready=TRUE FOR UPDATE"
+    ), {"id": account_id}).scalar_one_or_none()
+    if not saved or not secrets.compare_digest(password_hash(password, bytes.fromhex(saved.split(":")[0])), saved):
+        raise HTTPException(403, "현재 비밀번호를 확인해 주세요.")
+
+
+@app.get("/api/sharing")
+def sharing(request: Request):
+    account_id = active_account(request)
+    with engine.connect() as conn:
+        shared = conn.execute(text("""
+            SELECT s.id, COALESCE(a.username, '탈퇴한 상대') AS partner
+            FROM shared_archives s
+            LEFT JOIN accounts a ON a.account_id=IF(s.first_member=:id,s.second_member,s.first_member)
+            WHERE s.active=TRUE AND (s.first_member=:id OR s.second_member=:id) ORDER BY s.id
+        """), {"id": account_id}).mappings().all()
+        invitations = conn.execute(text("""
+            SELECT i.id, a.username AS sender FROM archive_invitations i JOIN accounts a ON a.account_id=i.sender
+            LEFT JOIN account_profiles p ON p.account_id=a.account_id
+            WHERE i.recipient=:id AND a.ready=TRUE AND p.withdrawal_at IS NULL ORDER BY i.id DESC
+        """), {"id": account_id}).mappings().all()
+    return {"archives": [{"id": -row["id"], "partner": row["partner"]} for row in shared],
+            "invitations": [dict(row) for row in invitations]}
+
+
+@app.post("/api/sharing/invitations")
+def invite_partner(body: InviteBody, request: Request):
+    account_id = active_account(request)
+    with engine.begin() as conn:
+        recipient = conn.execute(text("""
+            SELECT a.account_id FROM accounts a LEFT JOIN account_profiles p USING(account_id)
+            WHERE a.username=:name AND a.ready=TRUE AND p.withdrawal_at IS NULL
+        """), {"name": body.username.strip().lower()}).scalar_one_or_none()
+        if recipient is None or recipient == account_id:
+            raise HTTPException(422, "초대할 상대의 아이디를 확인해 주세요.")
+        if conn.execute(text("""
+            SELECT 1 FROM shared_archives WHERE first_member=:first AND second_member=:second AND active=TRUE
+        """), {"first": min(account_id, recipient), "second": max(account_id, recipient)}).first():
+            raise HTTPException(409, "이 상대와 공유 중인 아카이브가 있어요.")
+        conn.execute(text("""
+            INSERT IGNORE INTO archive_invitations (sender, recipient) VALUES (:sender, :recipient)
+        """), {"sender": account_id, "recipient": recipient})
+    return {"ok": True}
+
+
+@app.post("/api/sharing/invitations/{invite_id}")
+def respond_to_invite(invite_id: int, body: InviteResponse, request: Request):
+    account_id = active_account(request)
+    with engine.begin() as conn:
+        sender = conn.execute(text("""
+            SELECT sender FROM archive_invitations WHERE id=:invite AND recipient=:id FOR UPDATE
+        """), {"invite": invite_id, "id": account_id}).scalar_one_or_none()
+        if sender is None:
+            raise HTTPException(404, "받은 초대를 찾을 수 없어요.")
+        if not body.accept:
+            conn.execute(text("DELETE FROM archive_invitations WHERE id=:invite"), {"invite": invite_id})
+            return {"ok": True}
+        if not conn.execute(text("""
+            SELECT 1 FROM accounts a LEFT JOIN account_profiles p USING(account_id)
+            WHERE a.account_id=:id AND a.ready=TRUE AND p.withdrawal_at IS NULL
+        """), {"id": sender}).first():
+            raise HTTPException(409, "지금은 이 초대를 수락할 수 없어요.")
+        first, second = sorted((sender, account_id))
+        group_id = conn.execute(text("""
+            INSERT INTO shared_archives (first_member, second_member) VALUES (:first,:second)
+            ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)
+        """), {"first": first, "second": second}).lastrowid
+        available = conn.execute(text("SELECT active FROM shared_archives WHERE id=:id"), {"id": group_id}).scalar_one()
+    if not available:
+        provision_shared(group_id)
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM archive_invitations WHERE id=:invite"), {"invite": invite_id})
+    return {"ok": True, "archiveId": -group_id}
+
+
+def provision_shared(group_id: int) -> None:
+    lock_name = f"nfa-shared-{group_id}"
+    with engine.connect() as conn:
+        if conn.execute(text("SELECT GET_LOCK(:lock, 10)"), {"lock": lock_name}).scalar_one() != 1:
+            raise HTTPException(503, "공유 공간을 준비 중이에요. 잠시 후 다시 시도해 주세요.")
+        try:
+            if not conn.execute(text("SELECT active FROM shared_archives WHERE id=:id"), {"id": group_id}).scalar_one():
+                provision_archive(-group_id)
+                conn.execute(text("UPDATE shared_archives SET active=TRUE WHERE id=:id"), {"id": group_id})
+                conn.commit()
+        finally:
+            conn.execute(text("SELECT RELEASE_LOCK(:lock)"), {"lock": lock_name})
+
+
+@app.get("/api/me/export")
+def export_personal_archive(request: Request):
+    account_id = active_account(request)
+    export_request = Request({**request.scope, "headers": []})
+    export_request.scope["session"] = dict(request.session)
+    archive = {
+        "schemaVersion": 5,
+        "profile": get_me(request),
+        "settings": get_settings(export_request),
+        **get_records(export_request),
+        **get_categories(export_request),
+        **get_anniversaries(export_request),
+        "placeCategories": get_place_categories(export_request)["categories"],
+    }
+    bundle = tempfile.TemporaryFile()
+    try:
+        with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as archive_zip:
+            archive_zip.writestr("archive.json", json.dumps(archive, ensure_ascii=False, indent=2))
+            prefix = f"a{account_id}/"
+            for page in photo_store.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=prefix):
+                for item in page.get("Contents", []):
+                    key = item["Key"]
+                    name = key.removeprefix(prefix)
+                    if not re.fullmatch(r"[a-f0-9]{32}\.[a-z0-9]+", name):
+                        continue
+                    stream = photo_store.get_object(Bucket=BUCKET, Key=key)["Body"]
+                    try:
+                        with archive_zip.open(f"media/{name}", "w", force_zip64=True) as target:
+                            while chunk := stream.read(1024 * 1024):
+                                target.write(chunk)
+                    finally:
+                        stream.close()
+        bundle.seek(0)
+    except Exception:
+        bundle.close()
+        raise
+
+    def chunks():
+        with bundle:
+            while chunk := bundle.read(1024 * 1024):
+                yield chunk
+
+    return StreamingResponse(chunks(), media_type="application/zip",
+                             headers={"Content-Disposition": 'attachment; filename="nfa-personal-archive.zip"'})
+
+
+@app.post("/api/me/withdraw")
+def request_withdrawal(body: LoginBody, request: Request):
+    account_id = active_account(request)
+    deadline = int(time.time()) + 30 * 86400
+    with engine.begin() as conn:
+        verify_account_password(conn, account_id, body.password)
+        conn.execute(text("""
+            INSERT INTO account_profiles (account_id, withdrawal_at, session_version) VALUES (:id,:deadline,1)
+            ON DUPLICATE KEY UPDATE withdrawal_at=VALUES(withdrawal_at), session_version=session_version+1
+        """), {"id": account_id, "deadline": deadline})
+    request.session.clear()
+    return {"deletionAt": deadline}
+
+
+def purge_expired_accounts():
+    lock_name = "nfa-personal-archive-purge"
+    with engine.connect() as conn:
+        if conn.execute(text("SELECT GET_LOCK(:lock, 0)"), {"lock": lock_name}).scalar_one() != 1:
+            return
+        try:
+            now = int(time.time())
+            expired = conn.execute(text("""
+                SELECT account_id FROM account_profiles WHERE withdrawal_at <= :now
+            """), {"now": now}).scalars().all()
+            for account_id in expired:
+                try:
+                    prefix = f"a{account_id}/"
+                    while True:
+                        items = photo_store.list_objects_v2(Bucket=BUCKET, Prefix=prefix).get("Contents", [])
+                        if not items:
+                            break
+                        deleted = photo_store.delete_objects(Bucket=BUCKET, Delete={
+                            "Objects": [{"Key": item["Key"]} for item in items], "Quiet": True
+                        })
+                        if deleted.get("Errors"):
+                            raise RuntimeError("Some media could not be deleted")
+                    for table in ARCHIVE_TABLES:
+                        conn.execute(text(f"DROP TABLE IF EXISTS {archive_table_name(table, account_id)}"))
+                    conn.execute(text("DELETE FROM accounts WHERE account_id=:id"), {"id": account_id})
+                    conn.commit()
+                except Exception:
+                    conn.rollback()
+                    log.exception("Could not purge an expired personal archive")
+        finally:
+            conn.execute(text("SELECT RELEASE_LOCK(:lock)"), {"lock": lock_name})
+
+
+def withdrawal_worker(stop):
+    while not stop.is_set():
+        try:
+            purge_expired_accounts()
+        except Exception:
+            log.exception("Account withdrawal job failed")
+        stop.wait(3600)
+
+
+@app.on_event("shutdown")
+def stop_withdrawal_worker():
+    withdrawal_stop.set()
 
 
 @app.get("/api/settings")
@@ -519,6 +1109,7 @@ def rename_category(category_id: int, body: CategoryBody, request: Request):
             if old is None:
                 raise HTTPException(status_code=404, detail="카테고리를 찾을 수 없어요.")
             if old != name:
+                bump_shared_record_revision(connection, archive_id)
                 connection.execute(text(f"UPDATE {records_table} SET category=:new_name WHERE category=:old_name"), {"new_name": name, "old_name": old})
                 connection.execute(text(f"UPDATE {archive_categories_table} SET name=:name WHERE category_id=:id"), {"name": name, "id": category_id})
     except HTTPException:
@@ -624,6 +1215,7 @@ def delete_place_category(category_id: int, request: Request):
     with engine.begin() as connection:
         if connection.execute(text(f"SELECT 1 FROM {place_categories_table} WHERE place_category_id=:id"), {"id": category_id}).first() is None:
             raise HTTPException(status_code=404, detail="장소 카테고리를 찾을 수 없어요.")
+        bump_shared_record_revision(connection, archive_id)
         moved = connection.execute(text(f"UPDATE {records_table} SET place_category_id=NULL WHERE place_category_id=:id"), {"id": category_id}).rowcount
         connection.execute(text(f"DELETE FROM {place_categories_table} WHERE place_category_id=:id"), {"id": category_id})
     return {"ok": True, "uncategorized": moved}
@@ -965,7 +1557,13 @@ def create_diary_drafts(body: DiaryInput, request: Request):
 def get_records(request: Request):
     archive_id = current_archive(request)
     records_table = archive_table_name("records", archive_id)
+    revision = None
     with engine.connect() as connection:
+        if archive_id < 0:
+            settings = archive_table_name("archive_settings", archive_id)
+            revision = int(connection.execute(text(
+                f"SELECT setting_value FROM {settings} WHERE setting_key='records_revision' FOR SHARE"
+            )).scalar_one())
         rows = connection.execute(text(f"""
             SELECT record_id, record_type, record_date, title, body, category,
                    certainty, tags, place, place_kind, place_category_id, address, latitude, longitude,
@@ -1014,7 +1612,7 @@ def get_records(request: Request):
             item["mediaType"] = item["images"][0].get("mediaType") or "image"
         item["tags"] = item["tags"] if isinstance(item["tags"], list) else json.loads(item["tags"] or "[]")
         records.append(item)
-    return {"records": records}
+    return {"records": records, "revision": revision} if revision is not None else {"records": records}
 
 
 @app.put("/api/records")
@@ -1076,7 +1674,18 @@ def put_records(body: RecordsBody, request: Request):
 
     # This endpoint replaces the current snapshot, matching the existing UI.
     # The transaction means a failed import/save won't leave a half-written list.
+    revision = None
     with engine.begin() as connection:
+        if archive_id < 0:
+            settings = archive_table_name("archive_settings", archive_id)
+            revision = int(connection.execute(text(
+                f"SELECT setting_value FROM {settings} WHERE setting_key='records_revision' FOR UPDATE"
+            )).scalar_one())
+            if body.revision != revision:
+                raise HTTPException(409, "상대가 기록을 먼저 수정했어요. 최신 기록을 불러온 뒤 다시 시도해 주세요.")
+            revision += 1
+            connection.execute(text(f"UPDATE {settings} SET setting_value=:revision WHERE setting_key='records_revision'"),
+                               {"revision": str(revision)})
         # 없는 카테고리 id(오래된 탭 등)는 NULL로 저장해 저장 전체가 막히지 않게 한다.
         known_ids = {row[0] for row in connection.execute(text(f"SELECT place_category_id FROM {place_categories_table}"))}
         for row in rows:
@@ -1092,7 +1701,10 @@ def put_records(body: RecordsBody, request: Request):
                     (:record_id, :record_type, :record_date, :title, :body, :category,
                      :certainty, CAST(:tags AS JSON), :place, :place_kind, :place_category_id, :address, :latitude, :longitude, :item_kind, :giver, :image, :media_type, CAST(:images AS JSON), :created_at, :updated_at)
             """), rows)
-    return {"ok": True, "count": len(rows)}
+    result = {"ok": True, "count": len(rows)}
+    if revision is not None:
+        result["revision"] = revision
+    return result
 
 
 @app.post("/api/photos")
@@ -1115,18 +1727,28 @@ async def upload_photo(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail=limit_label)
     key = f"{uuid.uuid4().hex}.{extension}"
     photo_store.put_object(
-        Bucket=BUCKET, Key=f"a{archive_id}/{key}" if archive_id else key, Body=data, ContentType=content_type,
+        Bucket=BUCKET, Key=media_storage_key(archive_id, key), Body=data, ContentType=content_type,
         Metadata={"uploaded-at": datetime.now(timezone.utc).isoformat()},
     )
-    return {"url": f"/api/photos/{key}", "mediaType": "video" if is_video else "image"}
+    public_key = f"s{-archive_id}-{key}" if archive_id < 0 else key
+    return {"url": f"/api/photos/{public_key}", "mediaType": "video" if is_video else "image"}
+
+
+def media_storage_key(archive_id: int, key: str) -> str:
+    if archive_id < 0:
+        return f"s{-archive_id}/{key}"
+    return f"a{archive_id}/{key}" if archive_id else key
 
 @app.get("/api/photos/{key}")
 def get_photo(key: str, request: Request):
-    archive_id = current_archive(request)
+    shared_key = re.fullmatch(r"s([1-9][0-9]{0,17})-([0-9a-f]{32}\.[a-z0-9]+)", key)
+    archive_id = current_archive(request, -int(shared_key[1]) if shared_key else None)
+    if shared_key:
+        key = shared_key[2]
     if "/" in key or ".." in key:
         raise HTTPException(status_code=400, detail="잘못된 파일 키입니다.")
     try:
-        stored = photo_store.get_object(Bucket=BUCKET, Key=f"a{archive_id}/{key}" if archive_id else key)
+        stored = photo_store.get_object(Bucket=BUCKET, Key=media_storage_key(archive_id, key))
         return StreamingResponse(
             stored["Body"],
             media_type=stored.get("ContentType", "application/octet-stream"),
@@ -1136,6 +1758,7 @@ def get_photo(key: str, request: Request):
         raise HTTPException(status_code=404, detail="사진을 찾을 수 없습니다.")
 
 
+@app.get("/demo")
 @app.get("/")
 def index():
     return FileResponse(Path(__file__).parent / "index.html")
