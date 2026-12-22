@@ -36,6 +36,7 @@ from pydantic import BaseModel, Field, StrictBool
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.concurrency import run_in_threadpool
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 log = logging.getLogger("relationship_archive")
@@ -1721,14 +1722,20 @@ async def upload_photo(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=415, detail="JPG, PNG, WebP, GIF, HEIC, MP4, MOV, WEBM 형식만 지원합니다.")
     is_video = content_type.startswith("video/")
     max_size = 200 * 1024 * 1024 if is_video else 15 * 1024 * 1024
-    data = await file.read(max_size + 1)
-    if len(data) > max_size:
+    # Starlette spools large multipart files to disk. Measure the spooled file
+    # before uploading it instead of copying up to 200 MB into application memory.
+    await file.seek(0)
+    size = await run_in_threadpool(file.file.seek, 0, 2)
+    await file.seek(0)
+    if size > max_size:
         limit_label = "동영상은 200MB 이하로 올려주세요." if is_video else "사진은 15MB 이하로 올려주세요."
         raise HTTPException(status_code=413, detail=limit_label)
     key = f"{uuid.uuid4().hex}.{extension}"
-    photo_store.put_object(
-        Bucket=BUCKET, Key=media_storage_key(archive_id, key), Body=data, ContentType=content_type,
-        Metadata={"uploaded-at": datetime.now(timezone.utc).isoformat()},
+    await run_in_threadpool(
+        photo_store.upload_fileobj,
+        file.file, BUCKET, media_storage_key(archive_id, key),
+        ExtraArgs={"ContentType": content_type,
+                   "Metadata": {"uploaded-at": datetime.now(timezone.utc).isoformat()}},
     )
     public_key = f"s{-archive_id}-{key}" if archive_id < 0 else key
     return {"url": f"/api/photos/{public_key}", "mediaType": "video" if is_video else "image"}
